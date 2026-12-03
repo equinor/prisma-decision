@@ -13,6 +13,7 @@ import {
 	Project,
 	RestrictionTable,
 	SolutionEvidenceResponse,
+	ValueOfPerfectInformation,
 } from '../../../../validators';
 import { ProjectContext } from '../../ProjectContext';
 import { InfluenceDiagram } from '../InfluenceDiagram';
@@ -82,6 +83,7 @@ export const createDiagramFixture = (selectedProject: Project = project) => {
 		probabilities,
 		restrictions: [] as RestrictionTable[],
 		evaluations: [] as SolutionEvidenceResponse[][],
+		valueOfInformation: [] as ValueOfPerfectInformation[],
 		requests: [] as { method: string | undefined; url: string | undefined; data: unknown }[],
 	};
 };
@@ -120,6 +122,8 @@ export const diagramTransport =
 				expected_utility: item.state_ids.length ? 20 : 10,
 			}));
 		}
+		if (config.url?.endsWith('/value_of_perfect_information'))
+			data = fixture.valueOfInformation;
 		return { config, status: 200, statusText: 'OK', headers: {}, data: structuredClone(data) };
 	};
 

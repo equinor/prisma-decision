@@ -287,6 +287,14 @@ export const solutionEvidenceResponseSchema = z.object({
 	expected_utility: z.number().default(0),
 });
 
+export const valueOfPerfectInformationSchema = z.object({
+	uncertainty_issue_id: z.guid(),
+	base_meu: z.number(),
+	meu_with_information: z.number(),
+	value_of_information: z.number(),
+	information_arcs: z.array(edgeSchema),
+});
+
 export const probabilityTableSchema = z.object({
 	issue_id: z.guid(),
 	discrete_probabilities: z.array(discreteProbabilitySchema),
@@ -341,6 +349,7 @@ export type ProjectImportData = z.infer<typeof projectImportSchema>;
 export type Assessment = z.infer<typeof assessmentSchema>;
 export type DecisionQualityAssessment = z.infer<typeof DecisionQualityAssessmentSchema>;
 export type SolutionEvidenceResponse = z.infer<typeof solutionEvidenceResponseSchema>;
+export type ValueOfPerfectInformation = z.infer<typeof valueOfPerfectInformationSchema>;
 export type WhiteboardNode = z.infer<typeof whiteboardNode>;
 export type WhiteboardSheet = z.infer<typeof whiteboardSheet>;
 export type Uncertainty = z.infer<typeof uncertaintySchema>;
