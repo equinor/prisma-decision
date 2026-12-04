@@ -1,17 +1,17 @@
-name: Infra
+name: Az Dev Infra Deploy
 
 on:
     pull_request:
         paths:
             - "prisma-infra/**"
-            - ".github/workflows/infra.yml"
+            - ".github/workflows/infra-dev-deploy.yml"
             - ".github/workflows/infra-deploy.yml"
     push:
         branches:
             - main
         paths:
             - "prisma-infra/**"
-            - ".github/workflows/infra.yml"
+            - ".github/workflows/infra-dev-deploy.yml"
             - ".github/workflows/infra-deploy.yml"
 
 permissions:
