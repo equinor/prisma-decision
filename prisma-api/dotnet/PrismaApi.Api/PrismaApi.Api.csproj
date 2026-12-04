@@ -20,6 +20,8 @@
     <PackageReference Include="Microsoft.Identity.Web.DownstreamApi" Version="4.3.0" />
     <PackageReference Include="Microsoft.Identity.Web.GraphServiceClient" Version="4.3.0" />
     <PackageReference Include="Microsoft.Kiota.Abstractions" Version="1.22.2" />
+    <PackageReference Include="NexusLabs.Needlr.AspNet" Version="0.0.3-alpha-0009" />
+    <PackageReference Include="NexusLabs.Needlr.Injection.SourceGen" Version="0.0.3-alpha-0009" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
