@@ -9,11 +9,12 @@ using PrismaApi.Domain.Constants;
 using PrismaApi.Domain.Dtos;
 using PrismaApi.Infrastructure.Caching;
 using PrismaApi.Domain.Extensions;
-using Microsoft.Graph.Models;
-using System.Text.RegularExpressions;
+using NexusLabs.Needlr;
+
 
 namespace PrismaApi.Application.Services;
 
+[DoNotAutoRegister]
 public class InternalUserService : IUserProvider
 {
     private readonly IUserRepository _userRepository;

@@ -7,9 +7,11 @@ using PrismaApi.Domain.Constants;
 using PrismaApi.Domain.Dtos;
 using PrismaApi.Infrastructure.Caching;
 using PrismaApi.Domain.Extensions;
+using NexusLabs.Needlr;
 
 namespace PrismaApi.Application.Services;
 
+[DoNotAutoRegister]
 public class PublicUserService : IUserProvider
 {
     private static readonly SemaphoreSlim UserCreationLock = new(1, 1);
@@ -31,7 +33,7 @@ public class PublicUserService : IUserProvider
             throw new InvalidOperationException("Username is required");
         }
 
-        
+
         var cacheKey = CacheKeys.GetUserKey(userName);
         if (_memoryCache.TryGetValue(cacheKey, out UserOutgoingDto? cachedUser) && cachedUser != null)
         {
