@@ -6,7 +6,13 @@ import { Issue } from '../../../../validators';
 import { useIssueCardContext } from '../../../common/Cards/useIssueCardContext';
 import { useOpenShapeSheet } from './ShapeSheetContext';
 
-export const ShapeNodeMenu = ({ issue }: { issue: Issue }) => {
+export const ShapeNodeMenu = ({
+	issue,
+	allowDelete = true,
+}: {
+	issue: Issue;
+	allowDelete?: boolean;
+}) => {
 	const { setEditOpen, setDeleteOpen } = useIssueCardContext();
 	const openSheet = useOpenShapeSheet();
 	const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
@@ -41,16 +47,23 @@ export const ShapeNodeMenu = ({ issue }: { issue: Issue }) => {
 				className='nodrag nopan nowheel'
 				onClick={event => event.stopPropagation()}
 			>
-				<Menu.Item
-					onClick={() => (openSheet ? openSheet(issue.id) : setEditOpen(true, false))}
-				>
-					<Icon data={edit} size='md' />
-					<span>Edit</span>
-				</Menu.Item>
-				<Menu.Item onClick={() => setDeleteOpen(true)}>
-					<Icon data={delete_to_trash} size='md' />
-					<span>Delete</span>
-				</Menu.Item>
+				{[
+					<Menu.Item
+						key='edit'
+						onClick={() => (openSheet ? openSheet(issue.id) : setEditOpen(true, false))}
+					>
+						<Icon data={edit} size='md' />
+						<span>Edit</span>
+					</Menu.Item>,
+					...(allowDelete
+						? [
+								<Menu.Item key='delete' onClick={() => setDeleteOpen(true)}>
+									<Icon data={delete_to_trash} size='md' />
+									<span>Delete</span>
+								</Menu.Item>,
+							]
+						: []),
+				]}
 			</Menu>
 		</>
 	);

@@ -82,14 +82,16 @@ const stickyHeader =
 const measureHeader = (header: HTMLTableSectionElement | null) => {
 	const scroller = header?.closest<HTMLElement>('.overflow-auto');
 	if (!header || !scroller) return;
-	// Parent columns stick to the left when the table scrolls sideways: each one at its own offset
+	// Parent columns stick to the left when the table scrolls sideways: each one at its own offset.
+	// Sum column widths instead of reading offsetLeft, which measures from a positioned ancestor
+	// (such as CardContainer's padding) when sticky cells are active.
 	const observer = new ResizeObserver(() => {
 		scroller.style.setProperty('--pt-header', `${header.offsetHeight}px`);
-		header
-			.querySelectorAll<HTMLElement>('[data-parent-column]')
-			.forEach((cell, index) =>
-				scroller.style.setProperty(`--pt-col-${index}`, `${cell.offsetLeft}px`),
-			);
+		let left = 0;
+		header.querySelectorAll<HTMLElement>('[data-parent-column]').forEach((cell, index) => {
+			scroller.style.setProperty(`--pt-col-${index}`, `${left}px`);
+			left += cell.offsetWidth;
+		});
 	});
 	observer.observe(header);
 	return () => observer.disconnect();

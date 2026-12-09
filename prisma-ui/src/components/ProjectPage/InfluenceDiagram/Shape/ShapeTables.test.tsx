@@ -81,69 +81,6 @@ beforeEach(() => {
 	apiClient.defaults.adapter = tableTransport;
 });
 
-test('Probability tables retain blur saving, row validation, and the same saved values in Card view', async () => {
-	const savedProbability = { ...fixture.probabilities[0], probability: 0.6 };
-	const user = userEvent.setup();
-	renderInfluenceDiagram(queryClient, fixture.project);
-	const uncertainty = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
-	await user.click(within(uncertainty).getByRole('button', { name: 'Probability table' }));
-	const table = uncertainty;
-	const value = await within(table).findByRole('textbox');
-	expect(value).toHaveValue('1.00');
-	expect(within(table).getByRole('columnheader', { name: /Existing outcome/ })).toBeVisible();
-	await user.clear(value);
-	await user.type(value, '0.6');
-	await user.click(within(table).getByRole('heading', { name: 'Oil price Probability Table' }));
-	await waitFor(() =>
-		expect(fixture.requests).toContainEqual({
-			method: 'put',
-			url: '/discrete_probabilities',
-			data: [savedProbability],
-		}),
-	);
-	expect(await within(table).findByRole('button', { name: '∑=0.6' })).toBeVisible();
-	await user.keyboard('{Escape}');
-	await user.click(screen.getByRole('radio', { name: 'Card view' }));
-	const card = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
-	within(card).getByRole('button', { name: 'Issue actions' }).focus();
-	await user.keyboard('{Enter}');
-	await user.click(await screen.findByRole('menuitem', { name: 'Probabilities' }));
-	expect(await within(card).findByRole('textbox')).toHaveValue('0.60');
-});
-
-test('Escape does not close an inline Probability table; its close button preserves the saved edit', async () => {
-	const user = userEvent.setup();
-	renderInfluenceDiagram(queryClient, fixture.project);
-	const uncertainty = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
-	const trigger = within(uncertainty).getByRole('button', { name: 'Probability table' });
-	await user.click(trigger);
-	const table = uncertainty;
-	const value = await within(table).findByRole('textbox');
-	await user.clear(value);
-	await user.type(value, '0.6');
-	await user.click(within(table).getByRole('heading', { name: 'Oil price Probability Table' }));
-	expect(await within(table).findByRole('button', { name: '∑=0.6' })).toBeVisible();
-	const savedInput = within(table).getByRole('textbox');
-	await user.click(savedInput);
-	expect(savedInput).toHaveFocus();
-	await user.keyboard('{Escape}');
-	expect(within(table).getByRole('textbox')).toBeVisible();
-	expect(trigger).toHaveAttribute('aria-expanded', 'true');
-	await user.click(within(table).getByRole('button', { name: 'Close probability table' }));
-	expect(within(table).queryByRole('textbox')).toBeNull();
-	expect(trigger).toHaveAttribute('aria-expanded', 'false');
-	await waitFor(() =>
-		expect(fixture.requests).toContainEqual({
-			method: 'put',
-			url: '/discrete_probabilities',
-			data: [{ ...fixture.probabilities[0], probability: 0.6 }],
-		}),
-	);
-	await user.click(trigger);
-	expect(await within(table).findByRole('textbox')).toHaveValue('0.60');
-	expect(within(table).getByRole('button', { name: '∑=0.6' })).toBeVisible();
-});
-
 afterEach(() => {
 	cleanup();
 	queryClient.clear();
@@ -153,23 +90,94 @@ afterEach(() => {
 	restoreDom();
 });
 
-test('a Decision table trigger opens the existing solver Policy table', async () => {
+const openTableInSheet = async (
+	user: ReturnType<typeof userEvent.setup>,
+	node: HTMLElement,
+	label: string,
+) => {
+	await user.click(within(node).getByRole('button', { name: label }));
+	const sheet = await screen.findByRole('dialog', { name: 'Edit Issue' });
+	expect(within(sheet).getByRole('button', { name: label })).toHaveAttribute(
+		'aria-pressed',
+		'true',
+	);
+	return sheet;
+};
+
+test.each([
+	[0, 'Policy table'],
+	[1, 'Probability table'],
+	[2, 'Utility table'],
+] as const)(
+	'the %i shape table chip opens the Issue sheet on its %s tab instead of an inline table',
+	async (index, label) => {
+		const user = userEvent.setup();
+		renderInfluenceDiagram(queryClient, fixture.project);
+		const node = await screen.findByTestId(`rf__node-${fixture.issues[index].node.id}`);
+		const chip = within(node).getByRole('button', { name: label });
+		expect(chip).toHaveAttribute('aria-haspopup', 'dialog');
+		expect(chip).not.toHaveAttribute('aria-expanded');
+		const sheet = await openTableInSheet(user, node, label);
+		expect(within(sheet).getByRole('heading', { level: 1 })).toHaveTextContent(
+			fixture.issues[index].name,
+		);
+		expect(within(node).queryByRole('table')).toBeNull();
+		expect(within(sheet).getAllByRole('table')[0]).toBeVisible();
+	},
+);
+
+test('the table chip switches an open sheet from Details to its table without losing unsaved edits', async () => {
+	const user = userEvent.setup();
+	renderInfluenceDiagram(queryClient, fixture.project);
+	const uncertainty = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
+	await user.click(within(uncertainty).getByRole('button', { name: 'Issue actions' }));
+	await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+	const sheet = await screen.findByRole('dialog', { name: 'Edit Issue' });
+	const name = within(sheet).getByRole('textbox', { name: 'Issue name' });
+	await user.clear(name);
+	await user.type(name, 'Gas price');
+	await openTableInSheet(user, uncertainty, 'Probability table');
+	await user.click(within(sheet).getByRole('button', { name: 'Details' }));
+	expect(within(sheet).getByRole('textbox', { name: 'Issue name' })).toHaveValue('Gas price');
+});
+
+test('Probability tables in the sheet retain blur saving and the same saved values in Card view', async () => {
+	const savedProbability = { ...fixture.probabilities[0], probability: 0.6 };
+	const user = userEvent.setup();
+	renderInfluenceDiagram(queryClient, fixture.project);
+	const uncertainty = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
+	const table = await openTableInSheet(user, uncertainty, 'Probability table');
+	const value = await within(table).findByRole('textbox', { name: 'Existing outcome' });
+	expect(value).toHaveValue('1.00');
+	await user.clear(value);
+	await user.type(value, '0.6');
+	await user.click(within(table).getByRole('heading', { level: 1 }));
+	await waitFor(() =>
+		expect(fixture.requests).toContainEqual({
+			method: 'put',
+			url: '/discrete_probabilities',
+			data: [savedProbability],
+		}),
+	);
+	expect(await within(table).findByRole('cell', { name: '∑=0.6' })).toBeVisible();
+	await user.click(within(table).getByRole('button', { name: 'Close' }));
+	await user.click(screen.getByRole('radio', { name: 'Card view' }));
+	const card = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
+	within(card).getByRole('button', { name: 'Issue actions' }).focus();
+	await user.keyboard('{Enter}');
+	await user.click(await screen.findByRole('menuitem', { name: 'Probabilities' }));
+	expect(await within(card).findByRole('textbox')).toHaveValue('0.60');
+});
+
+test('a Decision table chip shows the read-only solver Policy table in the sheet', async () => {
 	const user = userEvent.setup();
 	renderInfluenceDiagram(queryClient, fixture.project);
 	const decision = await screen.findByTestId(`rf__node-${fixture.issues[0].node.id}`);
-	await user.hover(within(decision).getByText('Drill well'));
-	const trigger = within(decision).getByRole('button', { name: 'Policy table' });
-	await user.click(trigger);
-	const table = decision;
-	expect(within(table).getByRole('heading', { name: 'Drill well Policy Table' })).toBeVisible();
-	expect(
-		await within(table).findByRole('columnheader', { name: /Existing option/ }),
-	).toBeVisible();
-	expect(within(table).getByRole('cell', { name: '1' })).toBeVisible();
-	expect(within(table).queryByRole('spinbutton')).toBeNull();
-	await user.click(trigger);
-	expect(within(table).queryByRole('heading', { name: 'Drill well Policy Table' })).toBeNull();
-	expect(trigger).toHaveAttribute('aria-expanded', 'false');
+	const table = await openTableInSheet(user, decision, 'Policy table');
+	const header = await within(table).findByRole('columnheader', { name: /Existing option/ });
+	const policy = header.closest('table')!;
+	expect(within(policy).getByRole('cell', { name: '1' })).toBeVisible();
+	expect(within(policy).queryByRole('spinbutton')).toBeNull();
 });
 
 test.each([0, 1])(
@@ -183,7 +191,7 @@ test.each([0, 1])(
 		const trigger = within(utility).getByRole('button', { name: 'Utility table' });
 		expect(trigger).toBeDisabled();
 		fireEvent.click(trigger);
-		expect(within(utility).queryByRole('heading', { name: 'NPV Utility Table' })).toBeNull();
+		expect(screen.queryByRole('dialog', { name: 'Edit Issue' })).toBeNull();
 		await user.hover(within(utility).getByRole('img', { name: 'Warning: NPV' }));
 		expect(await screen.findByRole('tooltip')).toHaveTextContent(
 			'Connect 2+ parent nodes to enable utility table and solver',
@@ -191,22 +199,19 @@ test.each([0, 1])(
 	},
 );
 
-test('an eligible Utility table retains its parent rows, blur saving, and Reset all', async () => {
+test('an eligible Utility table in the sheet retains its parent rows, blur saving, and Reset all', async () => {
 	const savedUtility = { ...utilities[0], utility_value: 90 };
 	const user = userEvent.setup();
 	renderInfluenceDiagram(queryClient, fixture.project);
 	const utility = await screen.findByTestId(`rf__node-${fixture.issues[2].node.id}`);
-	const trigger = within(utility).getByRole('button', { name: 'Utility table' });
-	expect(trigger).toBeEnabled();
-	await user.click(trigger);
-	const table = utility;
+	const table = await openTableInSheet(user, utility, 'Utility table');
 	expect(await within(table).findByRole('cell', { name: 'Existing option' })).toBeVisible();
 	expect(within(table).getByRole('cell', { name: 'Existing outcome' })).toBeVisible();
 	const value = within(table).getByRole('spinbutton');
 	expect(value).toHaveValue(85);
 	await user.clear(value);
 	await user.type(value, '90');
-	await user.click(within(table).getByRole('heading', { name: 'NPV Utility Table' }));
+	await user.click(within(table).getByRole('heading', { level: 1 }));
 	await waitFor(() =>
 		expect(fixture.requests).toContainEqual({
 			method: 'put',
@@ -226,12 +231,11 @@ test('an eligible Utility table retains its parent rows, blur saving, and Reset 
 	expect(within(table).getByRole('button', { name: 'Reset all' })).toBeDisabled();
 });
 
-test('Probability Reset all keeps the existing bulk-saving behavior', async () => {
+test('Probability Reset all in the sheet keeps the existing bulk-saving behavior', async () => {
 	const user = userEvent.setup();
 	renderInfluenceDiagram(queryClient, fixture.project);
 	const uncertainty = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
-	await user.click(within(uncertainty).getByRole('button', { name: 'Probability table' }));
-	const table = uncertainty;
+	const table = await openTableInSheet(user, uncertainty, 'Probability table');
 	await user.click(within(table).getByRole('button', { name: 'Set all rows to' }));
 	await user.click(await screen.findByRole('menuitem', { name: 'Reset all' }));
 	await waitFor(() =>
@@ -241,22 +245,27 @@ test('Probability Reset all keeps the existing bulk-saving behavior', async () =
 			data: [expect.objectContaining({ id: fixture.probabilities[0].id, probability: 0 })],
 		}),
 	);
-	await waitFor(() => expect(within(table).getByRole('textbox')).toHaveValue('0.00'));
+	await waitFor(() =>
+		expect(within(table).getByRole('textbox', { name: 'Existing outcome' })).toHaveValue(
+			'0.00',
+		),
+	);
 });
 
 test.each([
 	[
-		'Uncertainty: Oil price',
+		1,
 		'Probability table',
 		'/discrete_probabilities',
 		'probabilities',
 		'textbox',
 		'1.00',
+		'Existing outcome',
 	],
-	['Utility: NPV', 'Utility table', '/discrete_utilities', 'utilities', 'spinbutton', 85],
+	[2, 'Utility table', '/discrete_utilities', 'utilities', 'spinbutton', 85, undefined],
 ] as const)(
-	'a failed %s table save reports the existing error and does not persist the edited value',
-	async (nodeName, triggerName, endpoint, errorName, cellRole, originalValue) => {
+	'a failed Issue %i table save reports the existing error and does not persist the edited value',
+	async (index, triggerName, endpoint, errorName, cellRole, originalValue, cellName) => {
 		apiClient.defaults.adapter = async config => {
 			if (config.method === 'put' && config.url === endpoint) {
 				fixture.requests.push({
@@ -270,152 +279,23 @@ test.each([
 		};
 		const user = userEvent.setup();
 		renderInfluenceDiagram(queryClient, fixture.project);
-		const node = await screen.findByTestId(
-			`rf__node-${fixture.issues[nodeName === 'Uncertainty: Oil price' ? 1 : 2].node.id}`,
-		);
-		const trigger = within(node).getByRole('button', { name: triggerName });
-		await user.click(trigger);
-		const table = node;
-		const value = await within(table).findByRole(cellRole);
+		const node = await screen.findByTestId(`rf__node-${fixture.issues[index].node.id}`);
+		const table = await openTableInSheet(user, node, triggerName);
+		const value = await within(table).findByRole(cellRole, { name: cellName });
 		await user.clear(value);
 		await user.type(value, '0.7');
-		await user.click(within(table).getAllByRole('heading')[0]);
+		await user.click(within(table).getByRole('heading', { level: 1 }));
 		expect(await screen.findByText(`Failed to update ${errorName}`)).toBeVisible();
 		expect(fixture.requests).toContainEqual(
 			expect.objectContaining({ method: 'put', url: endpoint }),
 		);
-		await user.click(trigger);
-		expect(within(table).queryByRole(cellRole)).toBeNull();
-		await user.click(trigger);
-		expect(await screen.findByRole(cellRole)).toHaveValue(originalValue);
-	},
-);
-
-test('inline tables can coexist, stay open on outside click and Escape, and close through their existing controls', async () => {
-	const user = userEvent.setup();
-	renderInfluenceDiagram(queryClient, fixture.project);
-	const decision = await screen.findByTestId(`rf__node-${fixture.issues[0].node.id}`);
-	const uncertainty = screen.getByTestId(`rf__node-${fixture.issues[1].node.id}`);
-	const utility = screen.getByTestId(`rf__node-${fixture.issues[2].node.id}`);
-	const policyTrigger = within(decision).getByRole('button', { name: 'Policy table' });
-	policyTrigger.focus();
-	await user.keyboard('{Enter}');
-	expect(
-		within(decision).getByRole('heading', { name: 'Drill well Policy Table' }),
-	).toBeVisible();
-	expect(policyTrigger).toHaveFocus();
-	await user.click(within(uncertainty).getByRole('button', { name: 'Probability table' }));
-	const utilityTrigger = within(utility).getByRole('button', { name: 'Utility table' });
-	await user.click(utilityTrigger);
-	await user.click(screen.getByRole('radio', { name: 'Selection mode' }));
-	await user.keyboard('{Escape}');
-	for (const [node, name] of [
-		[decision, 'Drill well Policy Table'],
-		[uncertainty, 'Oil price Probability Table'],
-		[utility, 'NPV Utility Table'],
-	] as const) {
-		expect(within(node).getByRole('heading', { name })).toBeVisible();
-	}
-	expect(screen.queryByRole('dialog')).toBeNull();
-	await user.click(within(utility).getByRole('button', { name: '' }));
-	expect(within(utility).queryByRole('heading', { name: 'NPV Utility Table' })).toBeNull();
-	expect(utilityTrigger).toHaveAttribute('aria-expanded', 'false');
-	await user.click(policyTrigger);
-	expect(within(decision).queryByRole('heading', { name: 'Drill well Policy Table' })).toBeNull();
-	expect(
-		within(uncertainty).getByRole('heading', { name: 'Oil price Probability Table' }),
-	).toBeVisible();
-	await user.click(screen.getByRole('radio', { name: 'Card view' }));
-	expect(screen.queryByRole('heading', { name: 'Oil price Probability Table' })).toBeNull();
-	await user.click(screen.getByRole('radio', { name: 'Shape view' }));
-	expect(screen.queryByRole('heading', { name: 'Oil price Probability Table' })).toBeNull();
-});
-
-test.each([
-	[0, 'Policy table', 'Forced decision: Drill well'],
-	[1, 'Probability table', 'Hard evidence: Oil price'],
-] as const)(
-	'opening an inline table on Issue %s removes its hover State trigger until the table closes',
-	async (index, tableLabel, stateLabel) => {
-		const user = userEvent.setup();
-		renderInfluenceDiagram(queryClient, fixture.project);
-		const node = await screen.findByTestId(`rf__node-${fixture.issues[index].node.id}`);
-		const tableTrigger = within(node).getByRole('button', { name: tableLabel });
-		const stateTrigger = within(node).getByRole('button', { name: stateLabel });
-		await user.click(stateTrigger);
-		expect(screen.getByRole('dialog', { name: stateLabel })).toBeVisible();
-		await user.click(tableTrigger);
-		await user.hover(node);
-		expect(within(node).getByRole('heading', { name: /Table$/ })).toBeVisible();
-		expect(within(node).queryByRole('button', { name: stateLabel })).toBeNull();
-		expect(screen.queryByRole('dialog', { name: stateLabel })).toBeNull();
-		await user.click(tableTrigger);
-		expect(within(node).getByRole('button', { name: stateLabel })).toHaveAttribute(
-			'aria-expanded',
-			'false',
+		await user.click(within(table).getByRole('button', { name: 'Close' }));
+		await waitFor(() =>
+			expect(screen.queryByRole('dialog', { name: 'Edit Issue' })).toBeNull(),
+		);
+		const reopened = await openTableInSheet(user, node, triggerName);
+		expect(await within(reopened).findByRole(cellRole, { name: cellName })).toHaveValue(
+			originalValue,
 		);
 	},
 );
-
-test('inline tables hide State triggers while preserving Card-selected Scenario overrides and Scenario EV', async () => {
-	localStorage.setItem('influenceDiagramView', JSON.stringify('card'));
-	fixture.issues[0].description = 'Decide whether to develop the well.';
-	fixture.issues[1].description = 'Market conditions for the project.';
-	const user = userEvent.setup();
-	renderInfluenceDiagram(queryClient, fixture.project);
-	const expandAll = await screen.findByRole('button', { name: 'Expand All' });
-	await waitFor(() => expect(expandAll).toBeEnabled());
-	await user.click(expandAll);
-	fireEvent.click(await screen.findByText('Existing option'));
-	fireEvent.click(screen.getByText('Existing outcome'));
-	await waitFor(() => expect(screen.getByText('20.00')).toBeVisible());
-	await user.click(screen.getByRole('radio', { name: 'Shape view' }));
-	const nodes = [
-		[
-			fixture.issues[0].node.id,
-			'Policy table',
-			'Forced decision: Drill well',
-			'Existing option',
-		],
-		[
-			fixture.issues[1].node.id,
-			'Probability table',
-			'Hard evidence: Oil price',
-			'Existing outcome',
-		],
-	] as const;
-	for (const [nodeId, triggerName, stateLabel, selectedState] of nodes) {
-		const node = await screen.findByTestId(`rf__node-${nodeId}`);
-		expect(within(node).getByRole('button', { name: stateLabel })).toBeVisible();
-		expect(within(node).getByRole('button', { name: stateLabel })).toHaveTextContent(
-			selectedState,
-		);
-		expect(within(node).queryByRole('list')).toBeNull();
-		await user.click(within(node).getByRole('button', { name: triggerName }));
-		expect(within(node).getByRole('heading', { name: /Table$/ })).toBeVisible();
-		expect(within(node).queryByRole('list')).toBeNull();
-		await user.hover(node);
-		expect(within(node).queryByRole('button', { name: stateLabel })).toBeNull();
-		expect(screen.getByText('20.00')).toBeVisible();
-		await user.click(within(node).getByRole('button', { name: triggerName }));
-		expect(within(node).queryByRole('heading', { name: /Table$/ })).toBeNull();
-		expect(within(node).getByRole('button', { name: stateLabel })).toBeVisible();
-		expect(within(node).getByRole('button', { name: stateLabel })).toHaveTextContent(
-			selectedState,
-		);
-		const stateTrigger = within(node).getByRole('button', { name: stateLabel });
-		await user.click(stateTrigger);
-		expect(stateTrigger).toHaveAttribute('aria-expanded', 'true');
-		expect(
-			within(screen.getByRole('dialog', { name: stateLabel })).getByText(selectedState),
-		).toBeVisible();
-		await user.click(stateTrigger);
-		expect(stateTrigger).toHaveAttribute('aria-expanded', 'false');
-		expect(screen.queryByRole('dialog')).toBeNull();
-		expect(within(node).queryByRole('list')).toBeNull();
-	}
-	await user.click(screen.getByRole('radio', { name: 'Card view' }));
-	fireEvent.click(await screen.findByText('Existing option'));
-	fireEvent.click(screen.getByText('Existing outcome'));
-	expect(await screen.findByText('Select states')).toBeVisible();
-});

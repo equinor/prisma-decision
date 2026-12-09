@@ -5,6 +5,7 @@ A decision quality assessment tool for Equinor that helps teams structure and ev
 ## Features
 
 - **Influence Diagrams** — Visual graph-based modeling of decision relationships using React Flow and ELK layout
+  - Shape view shows non-zero option/outcome utilities as normal Utility nodes. The "Show generated utility nodes" switch in the Layout controls popover replaces these with a compact indicator: by default a solid diamond attached to the parent's right edge, or (chosen under Compact utility indicator) a utility icon before or after the name. Both displays edit the same state utilities; they do not create Issues, accept additional connections, or change the solver model.
 - **Decision & Solution Trees** — Expandable tree structures for exploring decision options and outcomes
 - **Strategy Management** — Create, edit, and compare strategies with icon-based identification
 - **Strategy Table** — Side-by-side comparison of how strategies select different options

@@ -1,9 +1,7 @@
 import { Issue } from '../../../../validators';
 import { ShapeNodeState } from './ShapeNodeState';
 
-export const ShapeNodeDetails = ({ issue, tableOpen }: { issue: Issue; tableOpen: boolean }) => {
-	if (tableOpen) return null;
-
+export const ShapeNodeDetails = ({ issue }: { issue: Issue }) => {
 	return (
 		<div className='pointer-events-none absolute top-full left-1/2 flex w-max -translate-x-1/2 flex-col items-center'>
 			<ShapeNodeState />

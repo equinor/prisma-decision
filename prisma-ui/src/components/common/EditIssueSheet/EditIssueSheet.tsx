@@ -1,5 +1,6 @@
 import { Dialog } from '@ariakit/react';
-import { Button } from '@equinor/eds-core-react/next';
+import { Button, Icon } from '@equinor/eds-core-react/next';
+import { trending_up } from '@equinor/eds-icons';
 import { useId, useState } from 'react';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { useInfluenceDiagramEvidence } from '../../../hooks/useInfluenceDiagramEvidence';
@@ -7,6 +8,7 @@ import { useIssueForm } from '../../../hooks/useIssueForm';
 import { cn } from '../../../utils/cn';
 import { Issue } from '../../../validators';
 import { DeleteIssueDialog } from '../DeleteIssueDialog';
+import { SensitivityAnalysisDialog } from '../SensitivityAnalysis/SensitivityAnalysisDialog';
 import { DecisionForm } from './DecisionForm';
 import { FactForm } from './FactForm';
 import { IssueSheetHeader } from './IssueSheetHeader';
@@ -29,23 +31,35 @@ export const EditIssueSheet = ({
 	onClose,
 	open = false,
 	dialog = true,
+	requestedView,
 }: EditIssueSheetProps) =>
 	open ? (
-		<IssueSheet key={issue.id} issue={issue} dialog={dialog} onClose={() => onClose(false)} />
+		<IssueSheet
+			key={issue.id}
+			issue={issue}
+			dialog={dialog}
+			requestedView={requestedView}
+			onClose={() => onClose(false)}
+		/>
 	) : null;
 
 const IssueSheet = ({
 	issue,
 	onClose,
 	dialog,
+	requestedView,
 }: {
 	issue: Issue;
 	onClose: () => void;
 	dialog: boolean;
+	requestedView?: { view: SheetView };
 }) => {
 	const formId = useId();
 	const [deleteOpen, setDeleteOpen] = useState(false);
-	const [view, setView] = useState<SheetView>('details');
+	const [sensitivityOpen, setSensitivityOpen] = useState(false);
+	const childDialogOpen = deleteOpen || sensitivityOpen;
+	const [view, setView] = useState<SheetView>(requestedView?.view ?? 'details');
+	const [handledRequest, setHandledRequest] = useState(requestedView);
 	const [animateViewSwitch, setAnimateViewSwitch] = useState(false);
 	const [tableWidth, setTableWidth] = useState(0);
 	const sideNavEdge = useSideNavEdge();
@@ -75,6 +89,10 @@ const IssueSheet = ({
 		setTableWidth(0);
 		setAnimateViewSwitch(true);
 	};
+	if (requestedView !== handledRequest) {
+		setHandledRequest(requestedView);
+		if (requestedView) switchView(requestedView.view);
+	}
 	const viewSwitchClass = animateViewSwitch && 'motion-safe:animate-sheet-view-switch';
 	// Explicit lengths (not `auto`) so the width change can transition; 32px = p-4 on both sides.
 	// A wide table grows the sheet up to the side navigation.
@@ -109,8 +127,8 @@ const IssueSheet = ({
 			portal
 			backdrop={dialog ? <div className='bg-black/40' /> : false}
 			preventBodyScroll={dialog}
-			hideOnInteractOutside={dialog && !deleteOpen}
-			hideOnEscape={!deleteOpen}
+			hideOnInteractOutside={dialog && !childDialogOpen}
+			hideOnEscape={!childDialogOpen}
 			aria-label='Edit Issue'
 			data-no-dnd
 			style={{ width }}
@@ -119,11 +137,24 @@ const IssueSheet = ({
 			<FormProvider {...form}>
 				<div className='flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4'>
 					<IssueSheetHeader issue={issue} disabled={isPending} />
-					<SheetViewToggle
-						issue={issue}
-						view={showTable ? 'table' : 'details'}
-						onChange={switchView}
-					/>
+					<div className='flex flex-wrap items-center justify-between gap-2'>
+						<SheetViewToggle
+							issue={issue}
+							view={showTable ? 'table' : 'details'}
+							onChange={switchView}
+						/>
+						{issue.type === 'Uncertainty' && (
+							<Button
+								variant='ghost'
+								tone='neutral'
+								className='ml-auto'
+								onClick={() => setSensitivityOpen(true)}
+							>
+								<Icon data={trending_up} size='sm' />
+								Sensitivity chart
+							</Button>
+						)}
+					</div>
 					{/* Kept mounted while viewing tables to preserve unsaved edits */}
 					<form
 						id={formId}
@@ -175,6 +206,12 @@ const IssueSheet = ({
 			{deleteOpen && (
 				<DeleteIssueDialog issue={issue} open onClose={() => setDeleteOpen(false)} />
 			)}
+			{sensitivityOpen && (
+				<SensitivityAnalysisDialog
+					issue={issue}
+					onClose={() => setSensitivityOpen(false)}
+				/>
+			)}
 		</Dialog>
 	);
 };
@@ -183,5 +220,7 @@ type EditIssueSheetProps = {
 	issue: Issue;
 	open?: boolean;
 	dialog?: boolean;
+	/** Opens on this view; pass a new object to switch an already open sheet */
+	requestedView?: { view: SheetView };
 	onClose: (value: boolean) => void;
 };

@@ -6,9 +6,16 @@ import { useState } from 'react';
 import { useSelectedProjectIssues } from '../../../../hooks/useSelectedProjectIssues';
 import { ReactFlowInfluenceNode } from '../../../../types';
 import { issueTypeTones } from '../../../../utils/issueTypeTones';
+import { cn } from '../../../../utils/cn';
 import { IssueTypeIcon } from '../../../common/IssueTypeIcon';
 
-export const ShapeArcHandle = ({ nodeId }: { nodeId: string }) => {
+export const ShapeArcHandle = ({
+	nodeId,
+	hasUtilityMarker = false,
+}: {
+	nodeId: string;
+	hasUtilityMarker?: boolean;
+}) => {
 	const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
 	const [open, setOpen] = useState(false);
 	const nodes = useNodes<ReactFlowInfluenceNode>();
@@ -45,7 +52,11 @@ export const ShapeArcHandle = ({ nodeId }: { nodeId: string }) => {
 				aria-label='Add arc'
 				aria-haspopup='menu'
 				aria-expanded={open}
-				className='influence-shape-control group/arc top-1/2! right-auto! left-full! flex size-11! -translate-y-1/2 transform-none! items-center justify-center rounded-none! border-0! bg-transparent!'
+				className={cn(
+					'influence-shape-control group/arc top-1/2! right-auto! flex size-11! -translate-y-1/2 transform-none! items-center justify-center rounded-none! border-0! bg-transparent!',
+					// Clear the utility marker's overhang (28px minus its 1/8 overlap).
+					hasUtilityMarker ? 'left-[calc(87.5%+28px)]!' : 'left-full!',
+				)}
 				onMouseDown={() => setOpen(false)}
 				onTouchStart={() => setOpen(false)}
 				onMouseUp={openOnRelease}

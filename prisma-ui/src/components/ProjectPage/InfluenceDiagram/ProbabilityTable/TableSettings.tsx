@@ -139,7 +139,10 @@ export const TableSettings = ({
 				store={popover}
 				portal
 				gutter={4}
-				className='nodrag nopan nowheel z-[1100] flex max-h-[90vh] w-80 flex-col gap-4 overflow-y-auto rounded-sm border border-(--eds-color-border-subtle) bg-(--eds-color-bg-floating) p-4 shadow-md outline-none'
+				fitViewport
+				overlap
+				overflowPadding={8}
+				className='nodrag nopan nowheel z-[1100] flex max-h-[min(90vh,var(--popover-available-height))] w-80 flex-col gap-4 overflow-y-auto rounded-sm border border-(--eds-color-border-subtle) bg-(--eds-color-bg-floating) p-4 shadow-md outline-none'
 				onClick={event => event.stopPropagation()}
 				onPointerDown={event => event.stopPropagation()}
 				onKeyDown={event => event.stopPropagation()}

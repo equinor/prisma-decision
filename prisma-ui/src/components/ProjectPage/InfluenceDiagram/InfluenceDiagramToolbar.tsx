@@ -19,9 +19,14 @@ import {
 	ToolbarToolButton,
 	ToolbarToolGroup,
 } from '../../common/DraggableToolbar/Toolbar';
-import { Icon } from '@equinor/eds-core-react/next';
+import { Icon, Select, Switch } from '@equinor/eds-core-react/next';
 import { category, credit_card, pan_tool, select_all } from '@equinor/eds-icons';
 import { InfluenceDiagramView } from './useInfluenceDiagramView';
+import {
+	stateUtilityIndicators,
+	useShowStateUtilityNodes,
+	useStateUtilityIndicator,
+} from './useShowStateUtilityNodes';
 
 export type InfluenceDiagramTool = 'pan' | 'selection';
 
@@ -37,6 +42,8 @@ export const InfluenceDiagramToolbar = ({
 	onToolChange: (tool: InfluenceDiagramTool) => void;
 }) => {
 	const nodes = useNodes<ReactFlowInfluenceNode>();
+	const [showStateUtilityNodes, setShowStateUtilityNodes] = useShowStateUtilityNodes();
+	const [stateUtilityIndicator, setStateUtilityIndicator] = useStateUtilityIndicator();
 	const issues = useSelectedProjectIssues();
 	const selectedNodes = nodes.filter(node => node.selected);
 	const expandableIssueIds = getNodesInOrOnBoundary(nodes, issues)
@@ -73,7 +80,33 @@ export const InfluenceDiagramToolbar = ({
 			<ToolbarSeparator />
 			<ToolbarGroup aria-label='Viewport controls'>
 				<ZoomControls />
-				<LayoutControls />
+				<LayoutControls>
+					{view === 'shape' && (
+						<Switch
+							label='Show generated utility nodes'
+							checked={showStateUtilityNodes}
+							onChange={event => setShowStateUtilityNodes(event.target.checked)}
+						/>
+					)}
+					{view === 'shape' && !showStateUtilityNodes && (
+						<Select
+							label='Compact utility indicator'
+							options={[...stateUtilityIndicators]}
+							getOptionLabel={(option: (typeof stateUtilityIndicators)[number]) =>
+								option.label
+							}
+							getOptionValue={(option: (typeof stateUtilityIndicators)[number]) =>
+								option.value
+							}
+							value={stateUtilityIndicator}
+							onChange={event =>
+								setStateUtilityIndicator(
+									event.target.value as typeof stateUtilityIndicator,
+								)
+							}
+						/>
+					)}
+				</LayoutControls>
 			</ToolbarGroup>
 			<ToolbarSeparator />
 			{view === 'card' && (

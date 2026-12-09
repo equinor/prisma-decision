@@ -176,8 +176,11 @@ export const DefinitionEditor = ({
 			store={popover}
 			portal
 			gutter={4}
+			fitViewport
+			overlap
+			overflowPadding={8}
 			className={cn(
-				'nodrag nopan nowheel z-[1100] flex max-h-[90vh] flex-col gap-4 overflow-y-auto rounded-sm border border-(--eds-color-border-subtle) bg-(--eds-color-bg-floating) p-4 shadow-md outline-none',
+				'nodrag nopan nowheel z-[1100] flex max-h-[min(90vh,var(--popover-available-height))] flex-col gap-4 overflow-y-auto rounded-sm border border-(--eds-color-border-subtle) bg-(--eds-color-bg-floating) p-4 shadow-md outline-none',
 				shape ? 'w-[420px]' : 'w-80',
 			)}
 			onClick={event => event.stopPropagation()}

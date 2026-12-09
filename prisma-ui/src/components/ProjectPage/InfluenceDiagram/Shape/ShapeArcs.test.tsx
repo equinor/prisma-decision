@@ -217,6 +217,42 @@ test('the picker includes only visible eligible targets, excluding self and exis
 	expect(edgeWrites()).toHaveLength(0);
 });
 
+test.each(['node', 'marker'])(
+	'the generated Utility %s cannot be connected to another node',
+	async display => {
+		if (display === 'marker')
+			localStorage.setItem('influenceDiagramShowStateUtilityNodes', JSON.stringify(false));
+		const user = userEvent.setup();
+		renderInfluenceDiagram(queryClient, fixture.project);
+		const source = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
+		const handle = within(source).getByRole('button', { name: 'Add arc' });
+		await user.click(handle);
+		const picker = await screen.findByRole('menu', { name: 'Add arc to' });
+		expect(
+			within(picker)
+				.getAllByRole('menuitem')
+				.map(item => item.getAttribute('aria-label')),
+		).toEqual(['Decision Drill well']);
+		await user.keyboard('{Escape}');
+
+		if (display === 'node') {
+			const generated = await screen.findByTestId(
+				`rf__node-state-utility-${fixture.issues[0].node.id}`,
+			);
+			const target = generated.querySelector('[data-handleid="node-target"]');
+			expect(target).not.toBeNull();
+			drag(handle, target!);
+		} else {
+			const parent = await screen.findByTestId(`rf__node-${fixture.issues[0].node.id}`);
+			expect(
+				within(parent).getByRole('button', { name: 'State utilities: Drill well' }),
+			).toBeInTheDocument();
+			expect(parent.querySelector('[data-handleid="state-utility-target"]')).toBeNull();
+		}
+		expect(edgeWrites()).toHaveLength(0);
+	},
+);
+
 test('when no targets remain the picker explains that no nodes are available without allowing a write', async () => {
 	fixture.edges.push({
 		id: crypto.randomUUID(),
@@ -331,13 +367,12 @@ test('Escape returns keyboard focus to Add arc and Tab continues through the nod
 	expect(edgeWrites()).toHaveLength(0);
 });
 
-test('Issue actions and Add arc dismiss State popovers and each other without closing inline tables', async () => {
+test('Issue actions and Add arc dismiss State popovers and each other', async () => {
 	const user = userEvent.setup();
 	renderInfluenceDiagram(queryClient, fixture.project);
 	const decision = await screen.findByTestId(`rf__node-${fixture.issues[0].node.id}`);
 	const uncertainty = screen.getByTestId(`rf__node-${fixture.issues[1].node.id}`);
 	await user.click(within(decision).getByRole('button', { name: 'Forced decision: Drill well' }));
-	await user.click(within(uncertainty).getByRole('button', { name: 'Probability table' }));
 	const controls = [
 		[uncertainty, 'Issue actions', 'menu', 'Issue actions: Oil price'],
 		[uncertainty, 'Add arc', 'menu', 'Add arc to'],
@@ -347,9 +382,6 @@ test('Issue actions and Add arc dismiss State popovers and each other without cl
 		expect(await screen.findByRole(role, { name: overlayName })).toBeVisible();
 		await waitFor(() => expect(screen.queryAllByRole('menu')).toHaveLength(1));
 		expect(screen.queryByRole('dialog')).toBeNull();
-		expect(
-			within(uncertainty).getByRole('heading', { name: 'Oil price Probability Table' }),
-		).toBeVisible();
 	}
 	for (const [node, name, role, overlayName] of controls) {
 		await user.click(screen.getByRole('radio', { name: 'Selection mode' }));

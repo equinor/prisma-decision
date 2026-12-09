@@ -46,7 +46,7 @@ const attachToShape = (
 	const outlineScale =
 		node.type === 'uncertainty'
 			? Math.sqrt(Math.max(0, 1 - offset ** 2))
-			: node.type === 'utility'
+			: node.type === 'utility' || node.type === 'state-utility'
 				? Math.max(0, 1 - Math.abs(offset))
 				: 1;
 

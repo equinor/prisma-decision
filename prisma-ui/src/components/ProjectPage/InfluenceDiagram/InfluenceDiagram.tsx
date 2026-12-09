@@ -14,6 +14,8 @@ import { useInfluenceDiagramView } from './useInfluenceDiagramView';
 import { ShapeEdge } from './Shape/ShapeEdge';
 import { ShapeNode } from './Shape/ShapeNode';
 import { ShapeSheetContext } from './Shape/ShapeSheetContext';
+import { SheetView } from '../../common/EditIssueSheet/useIssueSheetTable';
+import { StateUtilityEdge } from './Shape/StateUtilityEdge';
 
 const nodeTypes = {
 	decision: DecisionNode,
@@ -22,11 +24,12 @@ const nodeTypes = {
 };
 
 const edgeTypes = { 'issue-edge': InfluenceEdge };
-const shapeEdgeTypes = { 'issue-edge': ShapeEdge };
+const shapeEdgeTypes = { 'issue-edge': ShapeEdge, 'state-utility': StateUtilityEdge };
 const shapeNodeTypes = {
 	decision: ShapeNode,
 	uncertainty: ShapeNode,
 	utility: ShapeNode,
+	'state-utility': ShapeNode,
 };
 
 export const InfluenceDiagram = () => {
@@ -47,7 +50,13 @@ export const InfluenceDiagram = () => {
 		onEdgeMouseLeave,
 	} = useInfluenceDiagram();
 	const issues = useSelectedProjectIssues();
-	const [sheetIssueId, setSheetIssueId] = useState<string | null>(null);
+	// A new object per request, so asking for a view again switches an already open sheet
+	const [sheetRequest, setSheetRequest] = useState<{ issueId: string; view: SheetView } | null>(
+		null,
+	);
+	const sheetIssueId = sheetRequest?.issueId ?? null;
+	const openSheet = (issueId: string, view: SheetView = 'details') =>
+		setSheetRequest({ issueId, view });
 	// The sheet closes when its Issue leaves the diagram (deleted, or moved out of the boundary)
 	const sheetIssue =
 		view === 'shape' && nodes.some(node => node.data.issue_id === sheetIssueId)
@@ -55,7 +64,7 @@ export const InfluenceDiagram = () => {
 			: undefined;
 
 	return (
-		<ShapeSheetContext value={view === 'shape' ? setSheetIssueId : null}>
+		<ShapeSheetContext value={view === 'shape' ? openSheet : null}>
 			<div
 				className='influence-diagram bg-background-light absolute
 			inset-0 rounded-sm'
@@ -89,9 +98,9 @@ export const InfluenceDiagram = () => {
 						if (!(event.target as Element).closest('.influence-shape-body')) return;
 						if (sheetIssueId === node.data.issue_id) {
 							onNodesChange([{ id: node.id, type: 'select', selected: false }]);
-							setSheetIssueId(null);
+							setSheetRequest(null);
 						} else {
-							setSheetIssueId(node.data.issue_id);
+							openSheet(node.data.issue_id);
 						}
 					}}
 					nodeTypes={view === 'shape' ? shapeNodeTypes : nodeTypes}
@@ -117,7 +126,8 @@ export const InfluenceDiagram = () => {
 						issue={sheetIssue}
 						open
 						dialog={false}
-						onClose={() => setSheetIssueId(null)}
+						requestedView={sheetRequest ?? undefined}
+						onClose={() => setSheetRequest(null)}
 					/>
 				)}
 			</div>

@@ -22,9 +22,11 @@ export const TableMenu = ({ className, ...props }: MenuProps) => (
 	<AriakitMenu
 		portal
 		gutter={4}
+		fitViewport
+		overflowPadding={8}
 		render={<Menu />}
 		className={cn(
-			'eds-menu nodrag nopan nowheel static z-[1100] max-h-none w-max min-w-40 shadow-md outline-none',
+			'eds-menu nodrag nopan nowheel static z-[1100] max-h-(--popover-available-height) w-max min-w-40 overflow-y-auto shadow-md outline-none',
 			className,
 		)}
 		onClick={stopPropagation}

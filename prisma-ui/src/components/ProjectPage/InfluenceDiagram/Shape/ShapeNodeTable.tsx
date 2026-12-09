@@ -9,17 +9,23 @@ export const ShapeNodeTable = ({
 	issue,
 	open,
 	onToggle,
+	stateUtilities = false,
 }: {
 	nodeId: string;
 	issue: Issue;
-	open: boolean;
+	/** Undefined when the table opens in the Issue sheet rather than inline */
+	open?: boolean;
 	onToggle: () => void;
+	stateUtilities?: boolean;
 }) => {
 	const edges = useEdges();
 	const disabled =
-		issue.type === 'Utility' && edges.filter(edge => edge.target === nodeId).length < 2;
-	const label =
-		issue.type === 'Decision'
+		!stateUtilities &&
+		issue.type === 'Utility' &&
+		edges.filter(edge => edge.target === nodeId).length < 2;
+	const label = stateUtilities
+		? 'Utility table'
+		: issue.type === 'Decision'
 			? 'Policy table'
 			: issue.type === 'Uncertainty'
 				? 'Probability table'
@@ -35,6 +41,7 @@ export const ShapeNodeTable = ({
 		>
 			<Button
 				aria-expanded={open}
+				aria-haspopup={open === undefined ? 'dialog' : undefined}
 				onClick={onToggle}
 				disabled={disabled}
 				variant='secondary'

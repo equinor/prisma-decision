@@ -87,3 +87,48 @@ test('off-center incoming routes touch the painted Utility diamond', async () =>
 		expect(point[0]).toBeCloseTo(expectedX, 4);
 	}
 });
+
+test.each(['RIGHT', 'LEFT', 'DOWN', 'UP'])(
+	'generated utilities stay below their parent with a routed arc in %s layouts',
+	async direction => {
+		const parent = node('parent', 'decision', 120, 44);
+		const generated: ReactFlowInfluenceNode = {
+			...node('generated', 'utility', 200, 68),
+			type: 'state-utility',
+			data: { ...parent.data, stateUtilityParentId: parent.id },
+		};
+		const next = node('next', 'utility', 160, 68);
+		const result = await getInfluenceDiagramLayout(
+			[parent, generated, next],
+			[
+				{ id: 'real', source: parent.id, target: next.id },
+				{ id: 'virtual', source: parent.id, target: generated.id, type: 'state-utility' },
+			],
+			{
+				...layoutOptions,
+				'elk.direction': direction,
+				'elk.spacing.nodeNode': '0',
+				'elk.layered.spacing.nodeNodeBetweenLayers': '0',
+			},
+		);
+		const positionedParent = result.positionedNodes.find(node => node.id === parent.id);
+		const utility = result.positionedNodes.find(node => node.id === generated.id);
+		const positionedNext = result.positionedNodes.find(node => node.id === next.id);
+		if (!positionedParent || !utility || !positionedNext)
+			throw new Error('Missing layout node');
+		expect(utility.position.x + 100).toBe(positionedParent.position.x + 60);
+		expect(utility.position.y).toBe(positionedParent.position.y + 44 + 48);
+		expect(
+			result.positionedEdges.find(edge => edge.id === 'virtual')?.data?.route?.points,
+		).toEqual([
+			[positionedParent.position.x + 60, positionedParent.position.y + 44],
+			[utility.position.x + 100, utility.position.y],
+		]);
+		const overlaps =
+			utility.position.x < positionedNext.position.x + 160 &&
+			utility.position.x + 200 > positionedNext.position.x &&
+			utility.position.y < positionedNext.position.y + 68 &&
+			utility.position.y + 68 > positionedNext.position.y;
+		expect(overlaps).toBe(false);
+	},
+);

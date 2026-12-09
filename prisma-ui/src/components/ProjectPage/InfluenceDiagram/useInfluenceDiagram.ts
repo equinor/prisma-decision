@@ -34,6 +34,7 @@ export const useInfluenceDiagram = () => {
 
 	const draggingEdge = useRef<FlowEdge | null>(null);
 	const hoveredEdgeId = useRef<string | null>(null);
+	const layoutRevision = useRef(0);
 
 	const updateHoveredEdge = (edgeId: string | null) => {
 		hoveredEdgeId.current = edgeId;
@@ -54,11 +55,13 @@ export const useInfluenceDiagram = () => {
 	const sourceIsUtility = (sourceId: string) => {
 		const sourceNode = positionedNodes.find(node => node.id === sourceId);
 		const sourceIssue = issues.find(issue => issue.id === sourceNode?.data.issue_id);
-		return sourceIssue?.type === 'Utility';
+		return !!sourceNode?.data.stateUtilityParentId || sourceIssue?.type === 'Utility';
 	};
+	const targetIsGenerated = (targetId: string) =>
+		positionedNodes.some(node => node.id === targetId && node.data.stateUtilityParentId);
 
 	const onConnect: OnConnect = async params => {
-		if (sourceIsUtility(params.source)) return;
+		if (sourceIsUtility(params.source) || targetIsGenerated(params.target)) return;
 		const newEdge = {
 			head_id: params.target,
 			tail_id: params.source,
@@ -69,11 +72,17 @@ export const useInfluenceDiagram = () => {
 	};
 
 	const onEdgesDelete: OnEdgesDelete = edges => {
-		if (edges.length) deleteEdges(edges.map(edge => edge.id));
+		const modelEdges = edges.filter(edge => edge.type !== 'state-utility');
+		if (modelEdges.length) deleteEdges(modelEdges.map(edge => edge.id));
 	};
 
 	const onReconnect: OnReconnect = async (oldEdge, newConnection) => {
-		if (sourceIsUtility(newConnection.source)) return;
+		if (
+			oldEdge.type === 'state-utility' ||
+			sourceIsUtility(newConnection.source) ||
+			targetIsGenerated(newConnection.target)
+		)
+			return;
 		const updatedEdge = {
 			id: oldEdge.id,
 			tail_id: newConnection.source,
@@ -102,42 +111,54 @@ export const useInfluenceDiagram = () => {
 		updateHoveredEdge(null);
 	};
 
-	const onEdgesChange = async (changes: EdgeChange[]) => {
-		const nextEdges = applyEdgeChanges(changes, positionedEdges);
-		const { positionedNodes: newNodes, positionedEdges: newEdges } =
-			await getInfluenceDiagramLayout(positionedNodes, nextEdges, layoutOptions);
-		updateInfluenceDiagram(() => {
-			return {
-				positionedNodes: newNodes,
-				positionedEdges: newEdges,
-			};
-		});
+	const relayout = async (snapshot: ReturnType<typeof updateInfluenceDiagram>) => {
+		if (!snapshot) return;
+		const revision = ++layoutRevision.current;
+		const layout = await getInfluenceDiagramLayout(
+			snapshot.positionedNodes,
+			snapshot.positionedEdges,
+			layoutOptions,
+		);
+		if (revision !== layoutRevision.current) return;
+		const nodesById = new Map(layout.positionedNodes.map(node => [node.id, node]));
+		const edgesById = new Map(layout.positionedEdges.map(edge => [edge.id, edge]));
+		updateInfluenceDiagram((nodes, edges) => ({
+			positionedNodes: nodes.map(node => ({
+				...node,
+				position: nodesById.get(node.id)?.position ?? node.position,
+			})),
+			positionedEdges: edges.map(edge => ({
+				...edge,
+				data: { ...edge.data, route: edgesById.get(edge.id)?.data?.route },
+			})),
+		}));
 	};
 
-	const onNodesChange = async (changes: NodeChange<ReactFlowInfluenceNode>[]) => {
-		const nextNodes = applyNodeChanges(changes, positionedNodes);
-		const hasLayoutAffectingChange = changes.some(change => change.type !== 'select');
+	const onEdgesChange = (changes: EdgeChange[]) => {
+		const snapshot = updateInfluenceDiagram((nodes, edges) => ({
+			positionedNodes: nodes,
+			positionedEdges: applyEdgeChanges(changes, edges),
+		}));
+		if (changes.some(change => change.type !== 'select')) return relayout(snapshot);
+	};
 
-		if (!hasLayoutAffectingChange) {
-			updateInfluenceDiagram(() => {
-				return {
-					positionedNodes: nextNodes,
-					positionedEdges,
-				};
-			});
-			return;
-		}
-
-		const { positionedNodes: newNodes, positionedEdges: newEdges } =
-			await getInfluenceDiagramLayout(nextNodes, positionedEdges, layoutOptions);
-		updateInfluenceDiagram(() => {
-			return {
-				positionedNodes: newNodes,
-				positionedEdges: newEdges,
-			};
-		});
+	const onNodesChange = (changes: NodeChange<ReactFlowInfluenceNode>[]) => {
+		// Commit measurement batches before routing so concurrent batches cannot erase them.
+		const snapshot = updateInfluenceDiagram((nodes, edges) => ({
+			positionedNodes: applyNodeChanges(changes, nodes),
+			positionedEdges: edges,
+		}));
+		if (changes.some(change => change.type !== 'select')) return relayout(snapshot);
 	};
 	const isValidConnection: IsValidConnection = (connection: Connection | FlowEdge) => {
+		if (
+			positionedNodes.some(
+				node =>
+					node.data.stateUtilityParentId &&
+					(node.id === connection.source || node.id === connection.target),
+			)
+		)
+			return false;
 		if (connection.source === connection.target) return false;
 		const edgeExists = positionedEdges.some(edge => {
 			if (draggingEdge.current && edge.id === draggingEdge.current.id) return false;

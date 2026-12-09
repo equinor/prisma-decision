@@ -5,21 +5,33 @@ import { ReactFlowInfluenceNode } from '../../../../types';
 import { cn } from '../../../../utils/cn';
 import { IssueCardProvider } from '../../../common/Cards/IssueCard';
 import { useInfluenceNodeCommon } from '../useInfluenceNodeCommon';
-import { PolicyTable } from '../PolicyTable/PolicyTable';
-import { ProbabilityTable } from '../ProbabilityTable/ProbabilityTable';
-import { UtilityTable } from '../UtilityTable/UtilityTable';
 import { ShapeNodeStatus } from './ShapeNodeStatus';
 import { ShapeNodeMenu } from './ShapeNodeMenu';
 import { ShapeNodeDetails } from './ShapeNodeDetails';
 import { ShapeNodeTable } from './ShapeNodeTable';
 import { ShapeArcHandle } from './ShapeArcHandle';
+import { StateUtilityTable } from '../StateUtilityTable';
+import { StateUtilityMarker } from './StateUtilityMarker';
+import { hasStateUtilities } from '../stateUtilities';
+import { useShowStateUtilityNodes, useStateUtilityIndicator } from '../useShowStateUtilityNodes';
+import { useOpenShapeSheet } from './ShapeSheetContext';
 
 export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInfluenceNode>) => {
 	const { issue, inProgress, isTarget } = useInfluenceNodeCommon(id, data.issue_id);
 	const [tableOpen, setTableOpen] = useState(false);
+	const openSheet = useOpenShapeSheet();
 	const maskId = useId();
 	const { evidence, toggleEvidence } = useInfluenceDiagramEvidence();
+	const [showStateUtilityNodes] = useShowStateUtilityNodes();
+	const [indicator] = useStateUtilityIndicator();
+	const generated = !!data.stateUtilityParentId;
+	const shapeType = generated ? 'utility' : type;
 	if (!issue) return null;
+	const showIndicator = !generated && !showStateUtilityNodes && hasStateUtilities(issue);
+	const showMarker = showIndicator && indicator === 'edge';
+	const inlineIndicator = showIndicator && indicator !== 'edge' && (
+		<StateUtilityMarker issue={issue} inline />
+	);
 	const states =
 		issue.type === 'Decision'
 			? issue.decision.options
@@ -27,14 +39,8 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 				? issue.uncertainty.outcomes
 				: [];
 	const selectedState = states.find(state => evidence.includes(state.id));
-	const Table =
-		issue.type === 'Decision'
-			? PolicyTable
-			: issue.type === 'Uncertainty'
-				? ProbabilityTable
-				: UtilityTable;
 	const shapePath =
-		type === 'uncertainty'
+		shapeType === 'uncertainty'
 			? 'M240 36C240 55.8823 186.274 72 120 72C53.7258 72 0 55.8823 0 36C0 16.1177 53.7258 0 120 0C186.274 0 240 16.1177 240 36Z'
 			: 'M120 0L240 44L120 88L0 44L120 0Z';
 
@@ -49,15 +55,17 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 					className={cn(
 						'group/shape relative flex w-max flex-col items-center',
 						'[&_.influence-shape-control:not(.connectingfrom)]:pointer-events-none! [&_.influence-shape-control:not(.connectingfrom)]:opacity-0 [&_.influence-shape-description]:pointer-events-none [&_.influence-shape-description]:invisible',
-						'[&:has(.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true])_.influence-shape-control]:pointer-events-auto! [&:has(.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true])_.influence-shape-control]:opacity-100',
-						'[&:has(.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true])_.influence-shape-description]:pointer-events-auto [&:has(.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true])_.influence-shape-description]:visible',
+						'[&:has(.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true])_.influence-shape-control]:pointer-events-auto! [&:has(.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true])_.influence-shape-control]:opacity-100',
+						'[&:has(.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true])_.influence-shape-description]:pointer-events-auto [&:has(.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true])_.influence-shape-description]:visible',
 						String.raw`in-[.react-flow\_\_node:focus-visible]:[&_.influence-shape-control]:pointer-events-auto! in-[.react-flow\_\_node:focus-visible]:[&_.influence-shape-control]:opacity-100 in-[.react-flow\_\_node:focus-visible]:[&_.influence-shape-description]:pointer-events-auto in-[.react-flow\_\_node:focus-visible]:[&_.influence-shape-description]:visible`,
-						String.raw`[.react-flow\_\_node:has(&_.influence-shape-body:hover,&_.influence-shape-control:hover,&_.influence-shape-description:hover,&_:focus-visible,&_[aria-haspopup=menu][aria-expanded=true])]:z-1001!`,
+						String.raw`[.react-flow\_\_node:has(&_.influence-shape-body:hover,&_.influence-shape-control:hover,&_.influence-shape-marker:hover,&_.influence-shape-description:hover,&_:focus-visible,&_[aria-haspopup=menu][aria-expanded=true])]:z-1001!`,
 					)}
 					data-selected={selected}
 				>
 					<div className='relative w-max max-w-60'>
-						{issue.type !== 'Utility' && <ShapeArcHandle nodeId={id} />}
+						{!generated && issue.type !== 'Utility' && (
+							<ShapeArcHandle nodeId={id} hasUtilityMarker={showMarker} />
+						)}
 						{(!inProgress || isTarget) && (
 							<Handle
 								type='target'
@@ -71,28 +79,30 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 							/>
 						)}
 						{/* Keep the hover bridge behind the painted shape. */}
-						<ShapeNodeMenu issue={issue} />
+						<ShapeNodeMenu issue={issue} allowDelete={!generated} />
+						{showMarker && <StateUtilityMarker issue={issue} />}
 						<div
 							data-color-scheme='light'
 							className={cn(
 								'influence-shape-body relative flex max-w-60 items-center justify-center px-4 py-3 text-center text-base leading-5 font-bold text-(--eds-color-text-strong)',
-								type === 'decision'
-									? String.raw`before:absolute before:inset-0 before:rounded-sm before:border-2 before:border-[color:var(--eds-color-border-warning-medium,#e89959)] before:bg-[var(--eds-color-bg-warning-canvas,#fff1e2)] before:content-[""] group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:before:bg-[var(--eds-color-bg-warning-fill-muted-hover,#f6caaa)] group-data-[selected=true]/shape:before:bg-[var(--eds-color-bg-warning-fill-muted-active,#f0b689)]! in-[.react-flow\_\_node:focus-visible]:before:bg-[var(--eds-color-bg-warning-fill-muted-hover,#f6caaa)]`
+								shapeType === 'decision'
+									? String.raw`before:absolute before:inset-0 before:rounded-sm before:border-2 before:border-[color:var(--eds-color-border-warning-medium,#e89959)] before:bg-[var(--eds-color-bg-warning-canvas,#fff1e2)] before:content-[""] group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:before:bg-[var(--eds-color-bg-warning-fill-muted-hover,#f6caaa)] group-data-[selected=true]/shape:before:bg-[var(--eds-color-bg-warning-fill-muted-active,#f0b689)]! in-[.react-flow\_\_node:focus-visible]:before:bg-[var(--eds-color-bg-warning-fill-muted-hover,#f6caaa)]`
 									: 'pointer-events-none',
-								type === 'uncertainty' && 'px-6 py-4',
-								type === 'utility' && 'px-10 py-6',
+								shapeType === 'uncertainty' && 'px-6 py-4',
+								shapeType === 'utility' && 'px-10 py-6',
+								inlineIndicator && 'gap-1',
 							)}
 						>
-							{type !== 'decision' && (
+							{shapeType !== 'decision' && (
 								<svg
 									aria-hidden
-									viewBox={`0 0 240 ${type === 'uncertainty' ? 72 : 88}`}
+									viewBox={`0 0 240 ${shapeType === 'uncertainty' ? 72 : 88}`}
 									preserveAspectRatio='none'
 									className={cn(
 										'pointer-events-none absolute inset-0 size-full',
-										type === 'uncertainty'
-											? String.raw`fill-[#eafbe8] group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-[#bbe0b8] group-data-[selected=true]/shape:fill-[#a2d49e]! in-[.react-flow\_\_node:focus-visible]:fill-[#bbe0b8]`
-											: String.raw`fill-[#e7f8ff] group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-[#b5daf5] group-data-[selected=true]/shape:fill-[#99cbf0]! in-[.react-flow\_\_node:focus-visible]:fill-[#b5daf5]`,
+										shapeType === 'uncertainty'
+											? String.raw`fill-(--eds-color-bg-success-canvas) group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-(--eds-color-bg-success-fill-muted-hover) group-data-[selected=true]/shape:fill-(--eds-color-bg-success-fill-muted-active)! in-[.react-flow\_\_node:focus-visible]:fill-(--eds-color-bg-success-fill-muted-hover)`
+											: String.raw`fill-(--eds-color-bg-info-canvas) group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-(--eds-color-bg-info-fill-muted-hover) group-data-[selected=true]/shape:fill-(--eds-color-bg-info-fill-muted-active)! in-[.react-flow\_\_node:focus-visible]:fill-(--eds-color-bg-info-fill-muted-hover)`,
 									)}
 								>
 									<defs>
@@ -107,28 +117,38 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 										strokeWidth={4}
 										className={cn(
 											'fill-none',
-											type === 'uncertainty'
-												? 'stroke-[#7cc278]'
-												: 'stroke-[#6fb6e9]',
+											shapeType === 'uncertainty'
+												? 'stroke-(--eds-color-border-success-medium)'
+												: 'stroke-(--eds-color-border-info-medium)',
 										)}
 									/>
 								</svg>
 							)}
+							{indicator === 'before' && inlineIndicator}
 							<span className='pointer-events-auto relative min-w-0 wrap-anywhere'>
-								{issue.name}
+								{generated ? `Utility: ${issue.name}` : issue.name}
 							</span>
+							{indicator === 'after' && inlineIndicator}
 						</div>
-						<ShapeNodeStatus nodeId={id} issue={issue} />
+						{!generated && <ShapeNodeStatus nodeId={id} issue={issue} />}
 						<ShapeNodeTable
 							nodeId={id}
 							issue={issue}
-							open={tableOpen}
-							onToggle={() => setTableOpen(open => !open)}
+							// Only generated nodes keep an inline table; other tables open in the Issue sheet.
+							open={generated ? tableOpen : undefined}
+							onToggle={() =>
+								generated
+									? setTableOpen(open => !open)
+									: openSheet?.(issue.id, 'table')
+							}
+							stateUtilities={generated}
 						/>
 					</div>
-					<ShapeNodeDetails issue={issue} tableOpen={tableOpen} />
+					{!generated && <ShapeNodeDetails issue={issue} />}
 				</div>
-				{tableOpen && <Table issue={issue} selected={selected} onClose={setTableOpen} />}
+				{generated && tableOpen && (
+					<StateUtilityTable issue={issue} onClose={setTableOpen} />
+				)}
 			</div>
 		</IssueCardProvider>
 	);

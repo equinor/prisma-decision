@@ -110,6 +110,13 @@ afterEach(() => {
 
 const renderDiagram = () => renderInfluenceDiagram(queryClient, fixture.project);
 
+const toggleGeneratedUtilityNodes = async (user: ReturnType<typeof userEvent.setup>) => {
+	await user.click(screen.getByRole('button', { name: 'Layout controls' }));
+	const dialog = await screen.findByRole('dialog', { name: 'Layout controls' });
+	await user.click(within(dialog).getByRole('switch', { name: 'Show generated utility nodes' }));
+	await user.keyboard('{Escape}');
+};
+
 test('Card view is the initial default and choosing Shape view survives remounting and changing projects', async () => {
 	const user = userEvent.setup();
 	const diagram = renderDiagram();
@@ -209,6 +216,12 @@ test('shared toolbar controls remain available in Shape view and pan/select uses
 		'aria-checked',
 		'true',
 	);
+	await user.click(screen.getByRole('button', { name: 'Layout controls' }));
+	const layout = await screen.findByRole('dialog', { name: 'Layout controls' });
+	expect(
+		within(layout).queryByRole('switch', { name: 'Show generated utility nodes' }),
+	).toBeNull();
+	await user.keyboard('{Escape}');
 });
 
 test('keyboard users can focus and activate the view switch using the existing toolbar primitives', async () => {
@@ -277,4 +290,212 @@ test('returning to Card view retains the existing Issue editor and discards tran
 	expect(within(dialog).getByRole('textbox', { name: 'Issue name' })).toHaveValue('Drill well');
 	await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 	expect(screen.queryByRole('dialog', { name: 'Edit Issue' })).toBeNull();
+});
+
+test('generated utilities switch to left-attached markers without changing the model, and the preference persists', async () => {
+	const user = userEvent.setup();
+	const diagram = renderDiagram();
+	await user.click(await screen.findByRole('radio', { name: 'Shape view' }));
+	const utilityId = `state-utility-${fixture.issues[0].node.id}`;
+	const generated = await screen.findByTestId(`rf__node-${utilityId}`);
+	expect(within(generated).getByText('Utility: Drill well')).toBeInTheDocument();
+	expect(within(generated).queryByRole('img', { name: /Warning/ })).toBeNull();
+	expect(generated).not.toHaveClass('selectable');
+	expect(screen.queryByRole('switch', { name: 'Show generated utility nodes' })).toBeNull();
+	await toggleGeneratedUtilityNodes(user);
+	await waitFor(() => expect(screen.queryByTestId(`rf__node-${utilityId}`)).toBeNull());
+	expect(screen.getByText('NPV')).toBeInTheDocument();
+	const marker = screen.getByRole('button', { name: 'State utilities: Drill well' });
+	expect(marker).toHaveStyle({ right: 'calc(12.5% - 28px)' });
+	expect(screen.getByRole('button', { name: 'Forced decision: Drill well' })).toBeInTheDocument();
+	expect(
+		fixture.requests.filter(
+			request => request.method !== 'get' && !request.url?.includes('/with_evidence'),
+		),
+	).toHaveLength(0);
+	diagram.unmount();
+	renderDiagram();
+	expect(
+		await screen.findByRole('button', { name: 'State utilities: Drill well' }),
+	).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'Layout controls' }));
+	const layout = await screen.findByRole('dialog', { name: 'Layout controls' });
+	const displaySwitch = within(layout).getByRole('switch', {
+		name: 'Show generated utility nodes',
+	});
+	expect(displaySwitch).not.toBeChecked();
+	await user.click(displaySwitch);
+	await user.keyboard('{Escape}');
+	expect(await screen.findByTestId(`rf__node-${utilityId}`)).toBeInTheDocument();
+});
+
+test('compact utility indicator can be shown as an icon before or after the name', async () => {
+	const user = userEvent.setup();
+	renderDiagram();
+	await user.click(await screen.findByRole('radio', { name: 'Shape view' }));
+	await user.click(screen.getByRole('button', { name: 'Layout controls' }));
+	const layout = await screen.findByRole('dialog', { name: 'Layout controls' });
+	expect(
+		within(layout).queryByRole('combobox', { name: 'Compact utility indicator' }),
+	).toBeNull();
+	await user.click(within(layout).getByRole('switch', { name: 'Show generated utility nodes' }));
+	const indicator = within(layout).getByRole('combobox', { name: 'Compact utility indicator' });
+
+	const nameOrder = () => {
+		const icon = screen.getByRole('button', {
+			name: 'State utilities: Drill well',
+			hidden: true,
+		});
+		const body = icon.closest('.influence-shape-body') as HTMLElement;
+		const name = within(body).getByText('Drill well');
+		return icon.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING
+			? 'before'
+			: 'after';
+	};
+	await user.selectOptions(indicator, 'Icon before name');
+	await waitFor(() => expect(nameOrder()).toBe('before'));
+	await user.selectOptions(indicator, 'Icon after name');
+	await waitFor(() => expect(nameOrder()).toBe('after'));
+	await user.keyboard('{Escape}');
+
+	await user.click(screen.getByRole('button', { name: 'State utilities: Drill well' }));
+	expect(
+		await screen.findByRole('dialog', { name: 'State utilities: Drill well' }),
+	).toBeInTheDocument();
+	expect(screen.queryByRole('dialog', { name: 'Edit Issue' })).toBeNull();
+});
+
+test('switching from Card view aligns generated utilities with the measured Shape view nodes', async () => {
+	const dimension = (element: HTMLElement, axis: 'width' | 'height') => {
+		if (
+			!element.classList.contains('react-flow__node') ||
+			!element.querySelector('.influence-shape-body')
+		)
+			return axis === 'width' ? 350 : 140;
+		const generated = element.getAttribute('data-id')?.startsWith('state-utility-');
+		return axis === 'width' ? (generated ? 200 : 120) : generated ? 68 : 44;
+	};
+	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+		this: HTMLElement,
+	) {
+		return dimension(this, 'width');
+	});
+	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+		this: HTMLElement,
+	) {
+		return dimension(this, 'height');
+	});
+	const position = (element: HTMLElement) => {
+		const match = element.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);
+		if (!match) throw new Error('Node position is missing');
+		return { x: Number(match[1]), y: Number(match[2]) };
+	};
+	const user = userEvent.setup();
+	renderDiagram();
+	const parentId = fixture.issues[0].node.id;
+	await screen.findByTestId(`rf__node-${parentId}`);
+	await waitFor(() => {
+		const layouts = queryClient.getQueriesData<{
+			positionedNodes: { id: string; measured?: { width?: number; height?: number } }[];
+		}>({ queryKey: ['influenceDiagramLayout'] });
+		const parent = layouts
+			.flatMap(([, layout]) => layout?.positionedNodes ?? [])
+			.find(node => node.id === parentId);
+		expect(parent?.measured).toEqual({ width: 350, height: 140 });
+	});
+	await user.click(screen.getByRole('radio', { name: 'Shape view' }));
+	await waitFor(() => {
+		const parent = position(screen.getByTestId(`rf__node-${parentId}`));
+		const utility = position(screen.getByTestId(`rf__node-state-utility-${parentId}`));
+		expect(utility.x + 100).toBeCloseTo(parent.x + 60);
+		expect(utility.y).toBeCloseTo(parent.y + 44 + 48);
+	});
+});
+
+test('both utility displays edit the parent state utilities, preserve zero rows, and reject empty numbers', async () => {
+	const decision = fixture.issues[0];
+	decision.decision.options.push({
+		...decision.decision.options[0],
+		id: crypto.randomUUID(),
+		name: 'No drilling',
+		utility: 0,
+	});
+	const user = userEvent.setup();
+	renderDiagram();
+	await user.click(await screen.findByRole('radio', { name: 'Shape view' }));
+	const generated = await screen.findByTestId(`rf__node-state-utility-${decision.node.id}`);
+	const trigger = within(generated).getByRole('button', { name: 'Utility table' });
+	expect(trigger).toBeEnabled();
+	await user.click(trigger);
+	const table = within(generated).getByRole('region', { name: 'State utilities: Drill well' });
+	expect(within(table).getByRole('spinbutton', { name: 'Utility: No drilling' })).toHaveValue(0);
+	const value = within(table).getByRole('spinbutton', { name: 'Utility: Existing option' });
+	await user.clear(value);
+	fireEvent.blur(value);
+	expect(within(table).getByText('Enter a finite number')).toBeInTheDocument();
+	expect(fixture.requests.filter(request => request.method === 'put')).toHaveLength(0);
+	await user.type(value, '-30');
+	fireEvent.blur(value);
+	await waitFor(() => expect(fixture.issues[0].decision.options[0].utility).toBe(-30));
+	expect(
+		fixture.requests.filter(request => request.method === 'put').map(request => request.url),
+	).toEqual(['/issues']);
+	await toggleGeneratedUtilityNodes(user);
+	await user.click(await screen.findByRole('button', { name: 'State utilities: Drill well' }));
+	const popover = await screen.findByRole('dialog', { name: 'State utilities: Drill well' });
+	expect(
+		within(popover).getByRole('spinbutton', { name: 'Utility: Existing option' }),
+	).toHaveValue(-30);
+	const compactValue = within(popover).getByRole('spinbutton', {
+		name: 'Utility: Existing option',
+	});
+	await user.clear(compactValue);
+	await user.type(compactValue, '0');
+	fireEvent.blur(compactValue);
+	await waitFor(() => expect(fixture.issues[0].decision.options[0].utility).toBe(0));
+	await waitFor(() =>
+		expect(screen.queryByRole('button', { name: 'State utilities: Drill well' })).toBeNull(),
+	);
+	expect(screen.getByText('NPV')).toBeInTheDocument();
+});
+
+test('utility displays follow non-zero states and diagram eligibility without including dedicated Utility nodes', async () => {
+	fixture.issues[0].decision.options[0].utility = 0;
+	fixture.issues[0].decision.options.push({
+		...fixture.issues[0].decision.options[0],
+		id: crypto.randomUUID(),
+		name: 'Utility not set',
+		utility: undefined,
+	});
+	fixture.issues[1].uncertainty.outcomes[0].utility = 0;
+	const excluded = diagramIssue('Outside utility source', 'Decision');
+	excluded.boundary = 'out';
+	fixture.issues.push(excluded);
+	const user = userEvent.setup();
+	renderDiagram();
+	await user.click(await screen.findByRole('radio', { name: 'Shape view' }));
+	await screen.findByText('Drill well');
+	expect(screen.queryByText(/^Utility:/)).toBeNull();
+	await toggleGeneratedUtilityNodes(user);
+	expect(screen.queryByRole('button', { name: /^State utilities:/ })).toBeNull();
+	expect(screen.getByText('NPV')).toBeInTheDocument();
+});
+
+test('the compact uncertainty marker saves outcome utilities without changing probabilities', async () => {
+	localStorage.setItem('influenceDiagramView', JSON.stringify('shape'));
+	localStorage.setItem('influenceDiagramShowStateUtilityNodes', JSON.stringify(false));
+	const originalProbabilities = structuredClone(fixture.probabilities);
+	const user = userEvent.setup();
+	renderDiagram();
+	await user.click(await screen.findByRole('button', { name: 'State utilities: Oil price' }));
+	const table = await screen.findByRole('region', { name: 'State utilities: Oil price' });
+	const input = within(table).getByRole('spinbutton', { name: 'Utility: Existing outcome' });
+	await user.clear(input);
+	await user.type(input, '-12.345');
+	fireEvent.blur(input);
+	await waitFor(() => expect(fixture.issues[1].uncertainty.outcomes[0].utility).toBe(-12.345));
+	expect(fixture.probabilities).toEqual(originalProbabilities);
+	expect(
+		fixture.requests.filter(request => request.method === 'put').map(request => request.url),
+	).toEqual(['/issues']);
 });
