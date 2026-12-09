@@ -12,7 +12,7 @@ A decision quality assessment tool for Equinor that helps teams structure and ev
 - **Project Import/Export and Duplication** — Import and export project data,also duplicates the project;
 - **Issue view** — Reorder issues with dnd-kit.
 - **Authentication** — Azure AD (MSAL) integration for Equinor SSO
-- **GitHub issue submission** — The top-bar dialog submits bugs, improvements, and suggestions with structured Markdown through `POST /github/issues`.
+- **GitHub issue submission** — The top-bar dialog submits Bug, Task, or Feature feedback with project, URL, and user context through `POST /github/feedback`.
 
 ## Related
 
@@ -93,18 +93,22 @@ submitted values.
 
 ## GitHub issue submission
 
-Use **Send feedback** in the top bar. Feedback is required; Bug, Suggestion, and
-Other are optional, deselectable type chips. The dialog shows the page, project,
-URL (without query parameters or fragments), and the available user's display name
-before submission, along with a warning that GitHub issues are public.
+Use **Send feedback** in the top bar. Feedback is required, and exactly one type
+(Bug, Task, or Feature) is selected; it defaults to Bug. The dialog shows the
+project, URL (origin and path, without query parameters or fragments), and the
+user's display name, along with a warning that GitHub issues are public. These
+details are appended to the feedback when it is submitted.
 
-**Send** closes the dialog after success. **Send and add another** clears the feedback,
-retains the type, and shows a dismissible success banner. Errors preserve the draft.
-The form uses EDS Dialog, Banner, TextArea, and Button. Feedback accepts Markdown;
-file uploads and a rich-text preview are not provided.
+**Send** replaces the form with a confirmation that links to the created issue.
+**Send and add another** clears the feedback, resets the type to Bug, and shows a
+dismissible success banner linking to the created issue. Errors preserve the draft.
+The form uses EDS Dialog, Banner, Chip, TextArea, and Button. Feedback accepts
+Markdown; file uploads and a rich-text preview are not provided.
 
-The API derives the issue title from the feedback. Exact feedback matches among
-open issues receive the `duplicate` label; they are still created and left open.
+The API sends the feedback and the open issues to Prisma-AI, which generates the
+issue title and identifies likely duplicates, including differently worded reports
+of the same problem. Likely duplicates are still created and left open, but get the
+`duplicate` label and a `Duplicate of #…` reference.
 
 ## Project Structure
 
