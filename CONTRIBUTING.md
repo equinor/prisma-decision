@@ -17,7 +17,7 @@ Whether it's reporting a bug, proposing new features, discussing the current sta
 This repository contains:
 
 - **prisma-ui/** — React 19 + TypeScript frontend built with Vite
-- **prisma-api/src/** — .NET 10 (C#) API with ASP.NET Core and Entity Framework Core
+- **prisma-api/dotnet/** — .NET 10 (C#) API with ASP.NET Core and Entity Framework Core
 - **prisma-api/solver/** — Python 3.11+ FastAPI solver
 
 Install [mise](https://mise.jdx.dev/) and follow [Getting started](README.md#getting-started). mise installs Node.js, .NET, Python, Poetry and pre-commit.

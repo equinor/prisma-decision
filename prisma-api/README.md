@@ -38,7 +38,7 @@ development secret from Key Vault (requires access to `kvprismadecisiondevsw`):
 
 ```bash
 az login
-dotnet user-secrets set "AzureAd:ClientSecret" "$(az keyvault secret show --vault-name kvprismadecisiondevsw --name prismadecisionapidevsec --query value -o tsv)" --project prisma-api/src/PrismaApi.Api
+dotnet user-secrets set "AzureAd:ClientSecret" "$(az keyvault secret show --vault-name kvprismadecisiondevsw --name prismadecisionapidevsec --query value -o tsv)" --project prisma-api/dotnet/PrismaApi.Api
 ```
 
 `mise run setup` warns when it is missing.

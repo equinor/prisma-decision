@@ -28,7 +28,7 @@ from src.dtos.model_solution_dtos import (
 )
 from src.services.decision_tree.decision_tree_creator import DecisionTreeCreator
 from src.dtos.policy_table_dtos import PolicyTableRowDto
-from typing import Any, TypeVar, Optional
+from typing import Any, TypeVar, Optional, cast
 
 T = TypeVar("T", OptionOutgoingDto, OutcomeOutgoingDto)
 
@@ -181,7 +181,7 @@ class PyagrumSolver:
     ) -> float:
         return ie.meanVar(node_name)["mean"]  # type: ignore
 
-    def _pyagrum_get_node_labels(self, node_identifier: str | int) -> tuple[str]:
+    def _pyagrum_get_node_labels(self, node_identifier: str | int) -> tuple[str, ...]:
         return self.diagram.variable(node_identifier).labels()  # type: ignore
 
     def get_optimal_decisions(self, ie: gum.ShaferShenoyLIMIDInference, decision_issue_id: str):
@@ -268,8 +268,11 @@ class PyagrumSolver:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        additional_arcs: Optional[list[tuple[uuid.UUID, uuid.UUID]]] = None,
     ) -> gum.ShaferShenoyLIMIDInference:
         self.build_influence_diagram(issues, edges, discrete_probabilities, discrete_utilities)
+        for tail_issue_id, head_issue_id in additional_arcs or []:
+            self.add_edge_by_issue_ids(tail_issue_id, head_issue_id)
 
         self.ie = gum.ShaferShenoyLIMIDInference(self.diagram)
 
@@ -283,14 +286,39 @@ class PyagrumSolver:
 
         return self.ie
 
+    async def get_mean_expected_utility(
+        self,
+        issues: list[IssueOutgoingDto],
+        edges: list[EdgeOutgoingDto],
+        discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
+        discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        additional_arcs: Optional[list[tuple[uuid.UUID, uuid.UUID]]] = None,
+        evidence: Optional[list[uuid.UUID]] = None,
+    ) -> float:
+        inference_engine = await self.build_inference_engine(
+            issues=issues,
+            edges=edges,
+            discrete_probabilities=discrete_probabilities,
+            discrete_utilities=discrete_utilities,
+            additional_arcs=additional_arcs,
+        )
+        if evidence:
+            self.set_evidence(inference_engine, [str(state_id) for state_id in evidence])
+        meu: dict[str, float] = inference_engine.MEU()  # type: ignore
+        mean = meu.get("mean", None)
+        if mean is None:
+            raise RuntimeError("The inference engine did not return a mean expected utility")
+        return mean
+
     async def find_optimal_decisions(
         self,
         issues: list[IssueOutgoingDto],
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        additional_arcs: list[tuple[uuid.UUID, uuid.UUID]] = [],
     ) -> SolutionDto:
-        await self.build_inference_engine(issues, edges, discrete_probabilities, discrete_utilities)
+        await self.build_inference_engine(issues, edges, discrete_probabilities, discrete_utilities, additional_arcs)
         partial_order = await self.get_partial_order()
         solution = self.get_solution(
             self.get_inference(),
@@ -309,9 +337,10 @@ class PyagrumSolver:
         evidence: list[list[uuid.UUID]],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        additional_arcs: list[tuple[uuid.UUID, uuid.UUID]] = [],
     ) -> list[SolutionDto]:
         ie = await self.build_inference_engine(
-            issues, edges, discrete_probabilities, discrete_utilities
+            issues, edges, discrete_probabilities, discrete_utilities, additional_arcs
         )
         solutions: list[SolutionDto] = []
         partial_order = await self.get_partial_order()
@@ -334,10 +363,11 @@ class PyagrumSolver:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
-        evidence: list[list[uuid.UUID]],
+        additional_arcs: list[tuple[uuid.UUID, uuid.UUID]] = [],
+        evidence: list[list[uuid.UUID]] = [],
     ) -> list[Optional[float]]:
         ie = await self.build_inference_engine(
-            issues, edges, discrete_probabilities, discrete_utilities
+            issues, edges, discrete_probabilities, discrete_utilities, additional_arcs
         )
         MEUs: list[Optional[float]] = []
         for evidence_item in evidence:
@@ -430,6 +460,13 @@ class PyagrumSolver:
         tail_id = self.node_lookup[edge.tail_issue_id.__str__()]
         head_id = self.node_lookup[edge.head_issue_id.__str__()]
 
+        self.diagram.addArc(tail_id, head_id)  # type: ignore
+
+    def add_edge_by_issue_ids(
+        self, tail_issue_id: uuid.UUID, head_issue_id: uuid.UUID
+    ) -> None:
+        tail_id = self.node_lookup[str(tail_issue_id)]
+        head_id = self.node_lookup[str(head_issue_id)]
         self.diagram.addArc(tail_id, head_id)  # type: ignore
 
     def fill_cpts(self, issues: list[IssueOutgoingDto]):
@@ -638,9 +675,47 @@ class PyagrumSolver:
         [self.add_node(x) for x in issues]
 
     def get_policy_table(self, decision_issue_id: str) -> list[PolicyTableRowDto]:
+        """Build the policy rows for a decision.
+
+        Decisions with decision parents are recalculated for every combination of
+        parent options and merged into one table.
+        """
         ie = self.get_inference()
+        parents = cast(list[int], self.diagram.parents(decision_issue_id))  # type: ignore
+        decision_parents = [p for p in parents if self.diagram.isDecisionNode(p)]  # type: ignore
+        if not decision_parents:
+            optimal_decision_tensor = ie.optimalDecision(decision_issue_id)  # type: ignore
+            return self._parse_policy_tensor(decision_issue_id, optimal_decision_tensor)
+
+        # This tensor contains all expected rows, but pyAgrum does not calculate those
+        # rows separately for each decision-parent option. Returning it directly would
+        # give the correct table shape with incorrect policy values. Keep it as the
+        # template whose rows are replaced by the option-specific calculations below.
         optimal_decision_tensor = ie.optimalDecision(decision_issue_id)  # type: ignore
-        return self._parse_policy_tensor(decision_issue_id, optimal_decision_tensor)
+        policies = self._parse_policy_tensor(decision_issue_id, optimal_decision_tensor)
+        decision_parent_state_ids = [
+            self._pyagrum_get_node_labels(parent_id)
+            for parent_id in decision_parents
+        ]
+        for state_ids in product(*decision_parent_state_ids):
+            self.set_evidence(ie, list(state_ids))
+            optimal_decision_tensor = ie.optimalDecision(decision_issue_id)  # type: ignore
+            table = self._parse_policy_tensor(decision_issue_id, optimal_decision_tensor)
+            evidence_state_ids = {uuid.UUID(state_id) for state_id in state_ids}
+
+            # pyAgrum uses the selected parent options to calculate every row, including
+            # rows for other parent options. Those other values are therefore wrong, so
+            # only replace rows that contain the selected option IDs.
+            replacements = {
+                tuple(entry.parent_state_ids): entry
+                for entry in table
+                if evidence_state_ids.issubset(entry.parent_state_ids)
+            }
+            policies = [
+                replacements.get(tuple(entry.parent_state_ids), entry)
+                for entry in policies
+            ]
+        return policies
 
     def _get_option_id_from_table_states(self, states: list[str]) -> str:
         option_ids = [

@@ -1,7 +1,6 @@
 min_version = "2026.5.0"
 
 [tools]
-azure-cli = "latest"
 dotnet = "10"
 "dotnet:dotnet-ef" = "10"
 docker-compose = "latest"
@@ -18,7 +17,7 @@ POETRY_VIRTUALENVS_IN_PROJECT = "true"
 [tasks.setup]
 description = "Install dependencies and check API prerequisites"
 run = [
-  "dotnet restore prisma-api/src/PrismaApi.sln",
+  "dotnet restore prisma-api/dotnet/PrismaApi.sln",
   "npm --prefix prisma-ui ci",
   "cd prisma-api/solver && poetry install",
   "pre-commit install",
@@ -37,14 +36,14 @@ run = "poetry run uvicorn main:app --reload --port 8000"
 
 [tasks."dev:api"]
 hide = true
-dir = "{{config_root}}/prisma-api/src"
-env = { ASPNETCORE_ENVIRONMENT = "Local", ASPNETCORE_URLS = "http://localhost:5199" }
+dir = "{{config_root}}/prisma-api/dotnet"
+env = { ASPNETCORE_ENVIRONMENT = "Local", ASPNETCORE_URLS = "https://localhost:7075" }
 run = "dotnet watch --project PrismaApi.Api run --no-launch-profile"
 
 [tasks."dev:ui"]
 hide = true
 dir = "{{config_root}}/prisma-ui"
-env = { VITE_APP_PRISMA_API_URL = "http://localhost:5199/" }
+env = { VITE_APP_PRISMA_API_URL = "https://localhost:7075" }
 run = "npm run dev"
 
 [tasks."dev:ui:remote"]
@@ -58,29 +57,29 @@ run = 'docker-compose --project-directory "{{config_root}}" up --build'
 
 [tasks."db:migration:add"]
 description = "Add an EF Core migration for both SQLite and SQL Server"
-dir = "{{config_root}}/prisma-api/src"
+dir = "{{config_root}}/prisma-api/dotnet"
 usage = 'arg "<name>" help="Migration name"'
 run = './scripts/Add-Migrations.sh "${usage_name?}"'
 
 [tasks."db:migration:remove"]
 description = "Remove the last EF Core migration for both SQLite and SQL Server"
-dir = "{{config_root}}/prisma-api/src"
+dir = "{{config_root}}/prisma-api/dotnet"
 run = "./scripts/Remove-Last-Migration.sh"
 
 [tasks."release:test"]
-description = "Deploy the current commit to the test environment by moving the TEST tag"
+description = "Deploy the current commit to test: infrastructure, then the TEST tag, then migrations"
 run = [
-  "git fetch origin --tags --force",
-  "git tag -f TEST",
-  "git push -f origin refs/tags/TEST",
+  'gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)" --silent || { echo "Push the current commit to GitHub first" >&2; exit 1; }',
+  'gh workflow run release-environment.yml -f environment=test -f sha="$(git rev-parse HEAD)"',
+  "echo 'Started. Follow progress with: gh run list --workflow release-environment.yml'",
 ]
 
 [tasks."release:public"]
-description = "Deploy the current commit to the public environment by moving the PUBLIC tag"
+description = "Deploy the current commit to public: infrastructure, then the PUBLIC tag, then migrations"
 run = [
-  "git fetch origin --tags --force",
-  "git tag -f PUBLIC",
-  "git push -f origin refs/tags/PUBLIC",
+  'gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)" --silent || { echo "Push the current commit to GitHub first" >&2; exit 1; }',
+  'gh workflow run release-environment.yml -f environment=public -f sha="$(git rev-parse HEAD)"',
+  "echo 'Started. Follow progress with: gh run list --workflow release-environment.yml'",
 ]
 
 [tasks."release:design"]
@@ -102,15 +101,22 @@ run = [
 [tasks.build]
 description = "Build the API and UI"
 run = [
-  "dotnet build prisma-api/src/PrismaApi.sln --configuration Release",
+  "dotnet build prisma-api/dotnet/PrismaApi.sln --configuration Release",
   "npm --prefix prisma-ui run build",
+]
+
+[tasks."infra:check"]
+description = "Compile Bicep and check infrastructure release detection"
+run = [
+  "az bicep build --file prisma-infra/bicep/main.bicep --stdout > /dev/null",
+  "node --test prisma-infra/scripts/release-needed.test.mjs",
 ]
 
 [tasks.check]
 description = "Run the same API and UI checks as CI"
 run = [
-  "dotnet build prisma-api/src/PrismaApi.sln --configuration Release",
-  "dotnet test prisma-api/src/PrismaApi.Test/PrismaApi.Test.csproj --configuration Release --no-build",
+  "dotnet build prisma-api/dotnet/PrismaApi.sln --configuration Release",
+  "dotnet test prisma-api/dotnet/PrismaApi.Test/PrismaApi.Test.csproj --configuration Release --no-build",
   "npm --prefix prisma-ui run lint",
   "npm --prefix prisma-ui run tsc",
   "npm --prefix prisma-ui run prettier",
@@ -120,7 +126,7 @@ run = [
 [tasks.test]
 description = "Run API, solver and UI tests"
 run = [
-  "dotnet test prisma-api/src/PrismaApi.Test/PrismaApi.Test.csproj",
+  "dotnet test prisma-api/dotnet/PrismaApi.Test/PrismaApi.Test.csproj",
   "cd prisma-api/solver && poetry run pytest",
   "npm --prefix prisma-ui test",
 ]

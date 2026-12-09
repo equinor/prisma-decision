@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 
-const project = "prisma-api/src/PrismaApi.Api";
+const project = "prisma-api/dotnet/PrismaApi.Api";
 const result = spawnSync(
   "dotnet",
   ["user-secrets", "list", "--project", project, "--json"],

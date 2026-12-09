@@ -6,6 +6,7 @@ import { useGetProjects } from '../hooks/api/useGetProjects';
 import useDarkMode from '../hooks/useDarkMode';
 import { AiIcon } from './common/AiIcon';
 import { MoonIcon } from './common/MoonIcon';
+import { StepNavigation } from './StepNavigation';
 
 type TopBarProps = {
 	chatOpen: boolean;
@@ -36,6 +37,7 @@ export const TopBar = ({ chatOpen, onToggleChat }: TopBarProps) => {
 					<>
 						<div className='bg-background-medium m-0! h-8 w-0.5' />
 						{selectedProject.name}
+						<StepNavigation projectId={selectedProject.id} />
 					</>
 				)}
 				{isLoading && (
