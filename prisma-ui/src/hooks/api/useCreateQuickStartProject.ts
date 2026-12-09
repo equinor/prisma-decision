@@ -3,18 +3,19 @@ import { useNavigate } from 'react-router';
 import { apiClient } from '../../api';
 import { getChatStrategyPayload } from '../../utils/chatInterview';
 import type { QuickStartRecords } from '../../utils/quickStart';
-import type { Issue } from '../../validators';
+import type { Issue, StakeholderMatrixEntry } from '../../validators';
 import { saveChatDiagram } from './useChatDiagram';
 import { endConversation } from './useEndConversation';
 
 // Each step only posts what is missing, so a failed creation can be retried safely.
-const createMissing = async (
+const createMissing = async <K extends string = 'id'>(
 	collection: string,
-	saved: { id: string }[],
-	items: { id: string }[],
+	saved: Record<NoInfer<K>, string>[],
+	items: Record<NoInfer<K>, string>[],
+	key = 'id' as K,
 ) => {
-	const savedIds = new Set(saved.map(item => item.id));
-	const missing = items.filter(item => !savedIds.has(item.id));
+	const savedIds = new Set(saved.map(item => item[key]));
+	const missing = items.filter(item => !savedIds.has(item[key]));
 	if (missing.length) await apiClient.post(`/${collection}`, missing);
 };
 
@@ -25,6 +26,7 @@ export const useCreateQuickStartProject = () => {
 		mutationFn: async ({
 			conversationId,
 			project,
+			stakeholders,
 			objectives,
 			issues,
 			strategies,
@@ -37,6 +39,16 @@ export const useCreateQuickStartProject = () => {
 					issue => issue.project_id === project.id,
 				);
 			await createMissing('projects', await list('/projects'), [project]);
+			await createMissing(
+				'stakeholder-matrix-entry',
+				(
+					await apiClient.get<StakeholderMatrixEntry[]>(
+						`/projects/${project.id}/stakeholder-matrix-entry`,
+					)
+				).data,
+				stakeholders,
+				'stakeholder_matrix_id',
+			);
 			await createMissing(
 				'objectives',
 				await list(`/projects/${project.id}/objectives`),
@@ -65,6 +77,7 @@ export const useCreateQuickStartProject = () => {
 			await Promise.all(
 				[
 					'projects',
+					'stakeholderMatrixes',
 					'objectives',
 					'issues',
 					'strategies',

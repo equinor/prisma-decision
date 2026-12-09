@@ -18,6 +18,7 @@ import { useGetProjects } from '../hooks/api/useGetProjects';
 import { useGetObjectives } from '../hooks/api/useGetObjectives';
 import { useGetIssues } from '../hooks/api/useGetIssues';
 import { useGetStrategies } from '../hooks/api/useGetStrategies';
+import { useGetStakeholderMatrixes } from '../hooks/api/useGetStakeholderMatrixes';
 import { useSaveChatItem } from '../hooks/api/useSaveChatItem';
 import { ChatItemReview, ReviewField } from './ChatItemReview';
 import {
@@ -26,8 +27,8 @@ import {
 	type ChatItemToSave,
 } from '../utils/chatInterview';
 import { getDefaultProjectValues, getProjectFromIntake } from '../utils/projectDefaults';
-import { getChatPageContext } from '../utils/chatPageContext';
-import { Project, projectSchema } from '../validators';
+import { chatSectionPaths, getChatPageContext } from '../utils/chatPageContext';
+import { Project, projectSchema, type StakeholderMatrixEntry } from '../validators';
 
 type ChatMessage = {
 	id: number;
@@ -41,6 +42,7 @@ type ChatPanelProps = {
 };
 
 const doneLabels = {
+	stakeholders: 'Done with stakeholders - move to Objectives',
 	objectives: 'Done with objectives - move to Issues',
 	issues: 'Done with issues - move to Strategies',
 	strategies: 'Done with strategies',
@@ -48,7 +50,7 @@ const doneLabels = {
 };
 
 const nextStepQuestion =
-	'Is there anything else you would like to change in the project information, or would you like to move to objectives?';
+	'Is there anything else you would like to change in the project information, or would you like to move to the stakeholder matrix?';
 
 export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 	const navigate = useNavigate();
@@ -79,6 +81,12 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 		isError: strategiesFailed,
 		refetch: retryStrategies,
 	} = useGetStrategies();
+	const {
+		data: stakeholders,
+		isLoading: stakeholdersLoading,
+		isError: stakeholdersFailed,
+		refetch: retryStakeholders,
+	} = useGetStakeholderMatrixes();
 	const {
 		mutate: saveItem,
 		isPending: isSavingItem,
@@ -128,10 +136,16 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 	const bottomRef = useRef<HTMLDivElement>(null);
 	const busyRef = useRef(false);
 	const isBusy = isSending || isCreating || isUpdating || isSavingItem;
-	const contextFailed = objectivesFailed || issuesFailed || strategiesFailed;
+	const contextFailed =
+		stakeholdersFailed || objectivesFailed || issuesFailed || strategiesFailed;
 	const contextReady =
-		!objectivesLoading && !issuesLoading && !strategiesLoading && !contextFailed;
+		!stakeholdersLoading &&
+		!objectivesLoading &&
+		!issuesLoading &&
+		!strategiesLoading &&
+		!contextFailed;
 	const retryContext = () => {
+		void retryStakeholders();
 		void retryObjectives();
 		void retryIssues();
 		void retryStrategies();
@@ -193,6 +207,11 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 						projectItems('issues', issues, response.state.project_id),
 						afterSave || itemSaved ? null : itemToSave,
 						projectItems('strategies', strategies, response.state.project_id),
+						projectItems<StakeholderMatrixEntry>(
+							'stakeholderMatrixes',
+							stakeholders,
+							response.state.project_id,
+						),
 					)
 				: null,
 		);
@@ -205,7 +224,7 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 			response.state.mode !== 'free' &&
 			(!currentSection || !activeInterview || currentSection === activeInterview.stage)
 		)
-			navigate(`/project/${response.state.project_id}/${response.stage}`);
+			navigate(`/project/${response.state.project_id}/${chatSectionPaths[response.stage]}`);
 	};
 
 	const addReply = (text: string) => {
@@ -245,6 +264,13 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 				conversation_id: intake?.conversation_id,
 				project_id: savedProject?.id,
 				current_section: savedProject ? currentSection : undefined,
+				existing_stakeholders: {
+					stakeholders: projectItems<StakeholderMatrixEntry>(
+						'stakeholderMatrixes',
+						stakeholders,
+						savedProject?.id,
+					),
+				},
 				existing_objectives: {
 					objectives: projectItems('objectives', objectives, savedProject?.id),
 				},
@@ -550,8 +576,8 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 									{contextFailed && (
 										<div role='alert'>
 											<p>
-												Could not load the existing objectives, issues and
-												strategies.
+												Could not load the existing stakeholders,
+												objectives, issues and strategies.
 											</p>
 											<Button onClick={retryContext}>
 												Retry loading items
@@ -559,14 +585,17 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 										</div>
 									)}
 									<Button
-										onClick={() => sendMessage('Move to objectives')}
+										onClick={() =>
+											sendMessage('Move to the stakeholder matrix')
+										}
 										disabled={isBusy || !!input.trim() || !contextReady}
 									>
-										Move to Objectives
+										Move to Stakeholder Matrix
 									</Button>
 									{input.trim() && (
 										<p>
-											Send or clear your message before moving to objectives.
+											Send or clear your message before moving to the
+											stakeholder matrix.
 										</p>
 									)}
 								</>
@@ -596,11 +625,11 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 						disabled={!initialQuestion || chatDisabled}
 						placeholder={
 							activeInterview?.stage === 'complete'
-								? 'Objectives, issues and strategies are complete'
+								? 'Stakeholders, objectives, issues and strategies are complete'
 								: currentSection || activeInterview
 									? 'What would you like to add or change here?'
 									: inNextStep
-										? 'Describe a change or say move to objectives...'
+										? 'Describe a change or say move to the stakeholder matrix...'
 										: 'Describe your project...'
 						}
 						aria-label='Chat message'

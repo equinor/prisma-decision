@@ -328,7 +328,7 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 										? 'Describe a correction, or click Looks right...'
 										: response?.complete
 											? 'Ask a question or request a change...'
-											: 'Describe your project, objectives, issues...'
+											: 'Describe your project, stakeholders, objectives, issues...'
 								}
 								aria-label='Quick start message'
 								className='min-w-0 flex-1 resize-none bg-transparent p-1 outline-none'

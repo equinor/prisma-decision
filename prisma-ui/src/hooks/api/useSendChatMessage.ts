@@ -4,10 +4,11 @@ import { z } from 'zod';
 import { aiClient } from '../../aiApi';
 import {
 	chatInterviewResponseSchema,
+	getChatStakeholderContext,
 	getChatStrategyContext,
 	type ChatInterviewResponse,
 } from '../../utils/chatInterview';
-import type { Issue, Objective, Strategy } from '../../validators';
+import type { Issue, Objective, StakeholderMatrixEntry, Strategy } from '../../validators';
 import type { ChatSection } from '../../utils/chatPageContext';
 import { loadChatDiagram, type DiagramContext } from './useChatDiagram';
 
@@ -21,7 +22,7 @@ const projectInformationSchema = z.object({
 const parkedNotesSchema = z.array(
 	z.object({
 		id: z.string(),
-		target: z.enum(['objectives', 'issues', 'strategies', 'other']),
+		target: z.enum(['stakeholders', 'objectives', 'issues', 'strategies', 'other']),
 		summary: z.string(),
 		suggestion: z.string(),
 		user_quote: z.string(),
@@ -71,6 +72,7 @@ type ChatIntakeRequest = {
 	conversation_log?: z.infer<typeof conversationLogSchema>;
 	conversation_id?: string;
 	current_section?: ChatSection;
+	existing_stakeholders?: { stakeholders: StakeholderMatrixEntry[] };
 	existing_objectives?: { objectives: Objective[] };
 	existing_issues?: { issues: Issue[] };
 	existing_strategies?: { strategies: Strategy[] };
@@ -118,10 +120,18 @@ export const useSendChatMessage = () =>
 						),
 					}
 				: undefined;
+			const existing_stakeholders = request.existing_stakeholders
+				? {
+						stakeholders: getChatStakeholderContext(
+							request.existing_stakeholders.stakeholders,
+						),
+					}
+				: undefined;
 			// The interview also gets the saved items, so edits made on the pages are respected.
 			const payload = interview
 				? {
 						...interview,
+						existing_stakeholders,
 						existing_objectives: request.existing_objectives,
 						existing_issues: request.existing_issues,
 						existing_strategies,
@@ -137,12 +147,13 @@ export const useSendChatMessage = () =>
 							diagram_context: request.diagram_context,
 							project: {
 								project_information: request.project_information,
+								stakeholders: existing_stakeholders,
 								objectives: request.existing_objectives,
 								issues: request.existing_issues,
 								strategies: existing_strategies,
 							},
 						}
-					: { ...request, existing_strategies };
+					: { ...request, existing_stakeholders, existing_strategies };
 			const response = await aiClient.post<unknown>(endpoint, payload, {
 				timeout: 120000,
 				headers: { 'X-Transcribe': String(transcribe) },

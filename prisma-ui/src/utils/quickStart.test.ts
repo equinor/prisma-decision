@@ -46,6 +46,7 @@ test('the created project keeps the approved probability tables, not only the co
 					end_date: null,
 					public_project: false,
 				},
+				stakeholders: { stakeholders: [] },
 				objectives: {
 					objectives: [{ name: 'Profit', type: 'Fundamental', description: 'Earn' }],
 				},
@@ -74,4 +75,62 @@ test('the created project keeps the approved probability tables, not only the co
 	} as unknown as QuickStartResponse;
 
 	expect(getQuickStartRecords(response, getDefaultProjectValues()).diagram).toEqual(diagram);
+});
+
+test('an approved stakeholder is created with its placement on the matrix', () => {
+	const response = {
+		state: {
+			project: {
+				project_information: {
+					project_name: 'Event',
+					opportunity_statement: 'Plan the event.',
+					end_date: null,
+					public_project: false,
+				},
+				stakeholders: {
+					stakeholders: [
+						{
+							name: 'Venue',
+							role: 'Hosts the event',
+							affecting_the_decision: 0.8,
+							affected_by_the_decision: 0.3,
+						},
+					],
+				},
+				objectives: {
+					objectives: [{ name: 'Profit', type: 'Fundamental', description: 'Earn' }],
+				},
+				issues: {
+					issues: [
+						{
+							name: 'Budget',
+							description: 'Money available',
+							type: 'Fact',
+							boundary: 'in',
+							decision: null,
+							uncertainty: null,
+						},
+					],
+				},
+				strategies: { strategies: [] },
+				influence_diagram: {
+					edges: [],
+					discrete_probabilities: [],
+					discrete_utilities: [],
+				},
+			},
+		},
+	} as unknown as QuickStartResponse;
+
+	const { project, stakeholders } = getQuickStartRecords(response, getDefaultProjectValues());
+
+	expect(stakeholders).toEqual([
+		expect.objectContaining({
+			project_id: project.id,
+			stakeholder_name: 'Venue',
+			stakeholder_role: 'Hosts the event',
+			affecting_the_decision: 0.8,
+			affected_by_the_decision: 0.3,
+		}),
+	]);
 });

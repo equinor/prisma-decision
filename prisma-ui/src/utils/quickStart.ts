@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import type { Issue, Objective, Project } from '../validators';
+import type { Issue, Objective, Project, StakeholderMatrixEntry } from '../validators';
 import { projectSchema } from '../validators';
 import {
 	getChatItemToSave,
 	issueInformationSchema,
 	objectiveInformationSchema,
+	stakeholderInformationSchema,
 	strategyInformationSchema,
 	type ChatItemToSave,
 } from './chatInterview';
@@ -30,6 +31,12 @@ export const quickStartResponseSchema = z.object({
 	pending: z
 		.discriminatedUnion('kind', [
 			z.object({ kind: z.literal('project'), path, item: projectInformationSchema, note }),
+			z.object({
+				kind: z.literal('stakeholder'),
+				path,
+				item: stakeholderInformationSchema,
+				note,
+			}),
 			z.object({
 				kind: z.literal('objective'),
 				path,
@@ -76,6 +83,7 @@ export const quickStartResponseSchema = z.object({
 	),
 	progress: z.object({
 		project_information: z.boolean(),
+		stakeholders: z.number().int(),
 		objectives: z.number().int(),
 		issues: z.number().int(),
 		strategies: z.number().int(),
@@ -97,6 +105,7 @@ export const quickStartResponseSchema = z.object({
 
 const quickStartResultSchema = z.object({
 	project_information: projectInformationSchema,
+	stakeholders: z.object({ stakeholders: z.array(stakeholderInformationSchema) }),
 	objectives: z.object({ objectives: z.array(objectiveInformationSchema).min(1) }),
 	issues: z.object({ issues: z.array(issueInformationSchema).min(1) }),
 	strategies: z.object({ strategies: z.array(strategyInformationSchema) }),
@@ -108,6 +117,7 @@ export type QuickStartReview = NonNullable<QuickStartResponse['pending']>;
 export type QuickStartItem = QuickStartResponse['items'][number];
 export type QuickStartRecords = {
 	project: Project;
+	stakeholders: StakeholderMatrixEntry[];
 	objectives: Objective[];
 	issues: Issue[];
 	strategies: Extract<ChatItemToSave, { kind: 'strategy' }>[];
@@ -121,6 +131,7 @@ export const getApprovedItems = ({ confirmed }: QuickStartResponse['state']) => 
 			.map(([, json]) => schema.parse(JSON.parse(json)));
 	return {
 		project: approved('project_information', projectInformationSchema)[0],
+		stakeholders: approved('stakeholders.', stakeholderInformationSchema),
 		objectives: approved('objectives.', objectiveInformationSchema),
 		issues: approved('issues.', issueInformationSchema),
 		strategies: approved('strategies.', strategyInformationSchema),
@@ -144,6 +155,17 @@ export const getQuickStartRecords = (
 ): QuickStartRecords => {
 	const result = quickStartResultSchema.parse(response.state.project);
 	const project = projectSchema.parse(getProjectFromIntake(defaults, result.project_information));
+	const stakeholders: StakeholderMatrixEntry[] = [];
+	for (const item of result.stakeholders.stakeholders) {
+		const saved = getChatItemToSave(
+			{ kind: 'stakeholder', path: item.name, item, note: null },
+			project.id,
+			[],
+			[],
+			null,
+		);
+		if (saved.kind === 'stakeholder') stakeholders.push(saved.item);
+	}
 	const objectives: Objective[] = [];
 	for (const item of result.objectives.objectives) {
 		const saved = getChatItemToSave(
@@ -168,6 +190,7 @@ export const getQuickStartRecords = (
 	}
 	return {
 		project,
+		stakeholders,
 		objectives,
 		issues,
 		strategies: result.strategies.strategies.map(item => ({

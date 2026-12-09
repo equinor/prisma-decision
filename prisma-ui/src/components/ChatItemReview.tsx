@@ -2,6 +2,10 @@ import { Button } from '@equinor/eds-core-react';
 import type { ReactNode } from 'react';
 import type { ChatReview } from '../utils/chatInterview';
 import type { ChatDiagram } from '../utils/diagramInformation';
+import {
+	getRegionKey,
+	stakeholderRegions,
+} from './ProjectPage/StakeholderMatrix/stakeholderRegions';
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -90,10 +94,28 @@ export const ChatItemReview = ({
 		) : (
 			<dl className='flex flex-col gap-2'>
 				<ReviewField label='Name'>{review.item.name}</ReviewField>
-				{review.kind !== 'strategy' && (
+				{(review.kind === 'objective' || review.kind === 'issue') && (
 					<ReviewField label='Type'>{review.item.type}</ReviewField>
 				)}
-				{review.item.description && (
+				{review.kind === 'stakeholder' && (
+					<>
+						<ReviewField label='Role'>{review.item.role}</ReviewField>
+						<ReviewField label='Placement on the matrix'>
+							{
+								stakeholderRegions[
+									getRegionKey(
+										review.item.affecting_the_decision,
+										review.item.affected_by_the_decision,
+									)
+								].label
+							}{' '}
+							(affecting the decision {review.item.affecting_the_decision}, affected
+							by the decision {review.item.affected_by_the_decision}). Drag the card
+							on the matrix to change it.
+						</ReviewField>
+					</>
+				)}
+				{review.kind !== 'stakeholder' && review.item.description && (
 					<ReviewField label='Description'>{review.item.description}</ReviewField>
 				)}
 				{review.kind === 'strategy' && (

@@ -31,6 +31,13 @@ test('routes the influence-diagram page to its backend section', () => {
 	});
 });
 
+test('routes the stakeholder-matrix page to the stakeholders section', () => {
+	expect(getChatPageContext('/project/saved-project/stakeholder-matrix')).toEqual({
+		projectId: 'saved-project',
+		currentSection: 'stakeholders',
+	});
+});
+
 test('retains the project on its information and unsupported pages', () => {
 	for (const suffix of ['', '/', '/assessments']) {
 		expect(getChatPageContext(`/project/saved-project${suffix}`)).toEqual({

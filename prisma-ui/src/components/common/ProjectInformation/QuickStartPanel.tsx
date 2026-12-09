@@ -112,6 +112,7 @@ export const QuickStartPanel = ({
 	const inSection = (prefix: string) =>
 		response.items.filter(item => item.path.startsWith(prefix));
 	const project = inSection('project_information')[0];
+	const stakeholders = inSection('stakeholders.');
 	const objectives = inSection('objectives.');
 	const untypedObjectives = objectives.filter(item => !item.value.type);
 	const issues = inSection('issues.');
@@ -169,6 +170,9 @@ export const QuickStartPanel = ({
 					) : (
 						notDiscussed
 					)}
+				</Section>
+				<Section title='Stakeholders' count={stakeholders.length}>
+					{stakeholders.length ? <List items={stakeholders} /> : notDiscussed}
 				</Section>
 				<Section title='Objectives' count={objectives.length}>
 					{objectives.length ? (

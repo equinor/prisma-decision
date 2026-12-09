@@ -4,7 +4,12 @@ import { getChatStrategyPayload, type ChatItemToSave } from '../../utils/chatInt
 import type { Issue } from '../../validators';
 import { saveChatDiagram } from './useChatDiagram';
 
-const collections = { objective: 'objectives', issue: 'issues', strategy: 'strategies' } as const;
+const collections = {
+	stakeholder: 'stakeholder-matrix-entry',
+	objective: 'objectives',
+	issue: 'issues',
+	strategy: 'strategies',
+} as const;
 
 export const useSaveChatItem = () => {
 	const queryClient = useQueryClient();
@@ -19,7 +24,9 @@ export const useSaveChatItem = () => {
 			if (draft.update) await apiClient.put(`/${collection}`, [item]);
 			else await apiClient.post(`/${collection}`, [item]);
 			// Awaited so the chat reads the saved item from the cache when it continues.
-			await queryClient.invalidateQueries({ queryKey: [collection] });
+			await queryClient.invalidateQueries({
+				queryKey: [draft.kind === 'stakeholder' ? 'stakeholderMatrixes' : collection],
+			});
 		},
 		onSettled: () =>
 			Promise.all(

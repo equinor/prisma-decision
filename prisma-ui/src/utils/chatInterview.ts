@@ -3,15 +3,23 @@ import {
 	decisionSchema,
 	issueSchema,
 	objectiveSchema,
+	stakeholderMatrixEntrySchema,
 	strategySchema,
 	type Issue,
 	type Objective,
+	type StakeholderMatrixEntry,
 	type Strategy,
 } from '../validators';
 import { createIssueDraft } from './createIssueDraft';
 import { getNextIssuePosition } from './getNextIssuePosition';
 import { diagramInformationSchema, type ChatDiagram } from './diagramInformation';
 
+export const stakeholderInformationSchema = z.object({
+	name: z.string().trim().min(1),
+	role: z.string().trim().min(1),
+	affecting_the_decision: z.number().min(0).max(1),
+	affected_by_the_decision: z.number().min(0).max(1),
+});
 export const objectiveInformationSchema = objectiveSchema.pick({
 	name: true,
 	type: true,
@@ -49,6 +57,7 @@ export const strategyInformationSchema = strategySchema
 		),
 	});
 const interviewStageSchema = z.enum([
+	'stakeholders',
 	'objectives',
 	'issues',
 	'strategies',
@@ -70,6 +79,13 @@ export const chatInterviewResponseSchema = z.object({
 		.catchall(z.unknown()),
 	pending: z
 		.discriminatedUnion('kind', [
+			z.object({
+				kind: z.literal('stakeholder'),
+				path: z.string().min(1),
+				original_name: z.string().nullable().optional(),
+				item: stakeholderInformationSchema,
+				note: z.string().nullable(),
+			}),
 			z.object({
 				kind: z.literal('objective'),
 				path: z.string().min(1),
@@ -106,6 +122,7 @@ export const chatInterviewResponseSchema = z.object({
 export type ChatInterviewResponse = z.infer<typeof chatInterviewResponseSchema>;
 export type ChatReview = NonNullable<ChatInterviewResponse['pending']>;
 export type ChatItemToSave =
+	| { kind: 'stakeholder'; path: string; item: StakeholderMatrixEntry; update?: boolean }
 	| { kind: 'objective'; path: string; item: Objective; update?: boolean }
 	| { kind: 'issue'; path: string; item: Issue; update?: boolean }
 	| {
@@ -121,6 +138,14 @@ export type ChatItemToSave =
 			item: ChatDiagram;
 			original: ChatDiagram;
 	  };
+
+export const getChatStakeholderContext = (stakeholders: StakeholderMatrixEntry[]) =>
+	stakeholders.map(stakeholder => ({
+		name: stakeholder.stakeholder_name,
+		role: stakeholder.stakeholder_role,
+		affecting_the_decision: stakeholder.affecting_the_decision,
+		affected_by_the_decision: stakeholder.affected_by_the_decision,
+	}));
 
 export const getChatStrategyContext = (strategies: Strategy[], issues: Issue[]) =>
 	strategies.map(strategy =>
@@ -149,6 +174,7 @@ export const getChatItemToSave = (
 	issues: Issue[],
 	previous: ChatItemToSave | null,
 	strategies: Strategy[] = [],
+	stakeholders: StakeholderMatrixEntry[] = [],
 ): ChatItemToSave => {
 	if (review.kind === 'influence_diagram')
 		return {
@@ -167,6 +193,31 @@ export const getChatItemToSave = (
 			);
 		return original;
 	};
+	if (review.kind === 'stakeholder') {
+		const original = saved(
+			stakeholders.map(stakeholder => ({
+				...stakeholder,
+				name: stakeholder.stakeholder_name,
+			})),
+		);
+		return {
+			kind: 'stakeholder',
+			path: review.path,
+			update: !!original,
+			item: stakeholderMatrixEntrySchema.parse({
+				stakeholder_matrix_id:
+					original?.stakeholder_matrix_id ??
+					(previous?.kind === 'stakeholder'
+						? previous.item.stakeholder_matrix_id
+						: crypto.randomUUID()),
+				project_id: projectId,
+				stakeholder_name: review.item.name,
+				stakeholder_role: review.item.role,
+				affecting_the_decision: review.item.affecting_the_decision,
+				affected_by_the_decision: review.item.affected_by_the_decision,
+			}),
+		};
+	}
 	if (review.kind === 'objective') {
 		const original = saved(objectives);
 		return {
