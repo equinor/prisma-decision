@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createPrivateKey } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 
@@ -12,12 +13,19 @@ const requiredSecrets = [
   {
     key: "GitHubApi:PrivateKeyBase64",
     impact: "Sending feedback as a GitHub issue will fail.",
-    prompt:
-      "GitHub App private key (path to the .pem file or its base64 value, blank to skip): ",
-    toValue: (input) =>
-      existsSync(input)
-        ? readFileSync(input).toString("base64")
-        : input.replace(/\s/g, ""),
+    prompt: "Path to the GitHub App private key .pem file (blank to skip): ",
+    toValue: (path) => {
+      if (!existsSync(path)) {
+        throw new Error(`No file at ${path}.`);
+      }
+      const pem = readFileSync(path);
+      try {
+        createPrivateKey(pem);
+      } catch {
+        throw new Error(`${path} is not a PEM private key.`);
+      }
+      return pem.toString("base64");
+    },
   },
 ];
 
@@ -76,7 +84,17 @@ if (missing.length > 0 && process.stdin.isTTY) {
     const readline = createInterface({ input: process.stdin, output: process.stdout });
     for (const secret of promptable) {
       const input = (await readline.question(secret.prompt)).trim();
-      if (input && setSecret(secret.key, secret.toValue(input))) {
+      if (!input) {
+        continue;
+      }
+      let value;
+      try {
+        value = secret.toValue(input);
+      } catch (error) {
+        console.warn(`Not setting ${secret.key}: ${error.message}`);
+        continue;
+      }
+      if (setSecret(secret.key, value)) {
         missing = missing.filter(({ key }) => key !== secret.key);
       }
     }

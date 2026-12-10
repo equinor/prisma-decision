@@ -44,8 +44,7 @@ dotnet user-secrets set "AzureAd:ClientSecret" "$(az keyvault secret show --vaul
 Sending feedback as a GitHub issue authenticates as the Prisma GitHub App. Its App ID and
 installation ID are not secret and are set in the `appsettings*.json` files; only the private key is
 a secret (a user secret locally, `GITHUB_PRIVATE_KEY_BASE64` from Key Vault on Radix). `mise run
-setup` asks for it (a path to the `.pem` file or its base64 value), or set it
-manually:
+setup` asks for the path to the `.pem` file, or set it manually:
 
 ```bash
 dotnet user-secrets set "GitHubApi:PrivateKeyBase64" "$(base64 -w0 path/to/private-key.pem)" --project prisma-api/dotnet/PrismaApi.Api
