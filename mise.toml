@@ -37,13 +37,13 @@ run = "poetry run uvicorn main:app --reload --port 8000"
 [tasks."dev:api"]
 hide = true
 dir = "{{config_root}}/prisma-api/dotnet"
-env = { ASPNETCORE_ENVIRONMENT = "Local", ASPNETCORE_URLS = "https://localhost:7075" }
+env = { ASPNETCORE_ENVIRONMENT = "Local", ASPNETCORE_URLS = "http://localhost:7075" }
 run = "dotnet watch --project PrismaApi.Api run --no-launch-profile"
 
 [tasks."dev:ui"]
 hide = true
 dir = "{{config_root}}/prisma-ui"
-env = { VITE_APP_PRISMA_API_URL = "https://localhost:7075" }
+env = { VITE_APP_PRISMA_API_URL = "http://localhost:7075" }
 run = "npm run dev"
 
 [tasks."dev:ui:remote"]
