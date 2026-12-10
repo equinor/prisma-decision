@@ -38,3 +38,6 @@ _Avoid_: Issue title
 **Draft**:
 An Issue being prepared that has not yet been added to the project.
 _Avoid_: Composer
+
+**Expected value of perfect information (EVPI)**:
+How much an Uncertainty's expected utility could increase if its Outcome were known before every Decision it can inform, given the current Scenario overrides.

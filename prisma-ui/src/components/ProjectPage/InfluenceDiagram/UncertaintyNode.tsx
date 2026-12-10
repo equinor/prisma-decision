@@ -19,6 +19,8 @@ import { useInfluenceNodeCommon } from './useInfluenceNodeCommon';
 import { useHasInfluenceDiagramError } from '../../../hooks/useHasInfluenceDiagramError';
 import { Icon } from '@equinor/eds-core-react';
 import { warning_outlined } from '@equinor/eds-icons';
+import { cn } from '../../../utils/cn';
+import { ValueOfInformationChip } from '../../common/ValueOfInformation/ValueOfInformationChip';
 
 export const UncertaintyNode = ({ id, data, selected }: NodeProps<ReactFlowInfluenceNode>) => {
 	const { issue, inProgress, isTarget } = useInfluenceNodeCommon(id, data.issue_id);
@@ -66,6 +68,14 @@ export const UncertaintyNode = ({ id, data, selected }: NodeProps<ReactFlowInflu
 					<IssueCardStates>
 						<IssueCardExpandTrigger />
 					</IssueCardStates>
+					<ValueOfInformationChip
+						issue={issue}
+						className={cn(
+							'absolute bottom-full left-1/2 mb-2 -translate-x-1/2',
+							// Clear the warning text shown in the same spot.
+							(hasMissingOutcomes || hasInvalidProbabilityTable) && 'mb-9',
+						)}
+					/>
 				</IssueCard>
 			</InfluenceNodeShell>
 			{hasMissingOutcomes && (

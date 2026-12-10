@@ -13,6 +13,7 @@ import { ShapeNodeMenu } from './ShapeNodeMenu';
 import { ShapeNodeDetails } from './ShapeNodeDetails';
 import { ShapeNodeTable } from './ShapeNodeTable';
 import { ShapeArcHandle } from './ShapeArcHandle';
+import { ValueOfInformationChip } from '../../../common/ValueOfInformation/ValueOfInformationChip';
 
 export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInfluenceNode>) => {
 	const { issue, inProgress, isTarget } = useInfluenceNodeCommon(id, data.issue_id);
@@ -119,6 +120,14 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 							</span>
 						</div>
 						<ShapeNodeStatus nodeId={id} issue={issue} />
+						<ValueOfInformationChip
+							issue={issue}
+							// Sits above the table trigger (h-7 + pb-2) so they never overlap.
+							className={cn(
+								'absolute bottom-full left-1/2 mb-11 -translate-x-1/2',
+								tableOpen && 'hidden',
+							)}
+						/>
 						<ShapeNodeTable
 							nodeId={id}
 							issue={issue}
