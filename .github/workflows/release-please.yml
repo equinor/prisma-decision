@@ -41,6 +41,7 @@ jobs:
         with:
             env-name: prod
             github-environment: Production
+        secrets: inherit
 
     release-please:
         needs: [detect-infra-release, deploy-infra-prod]

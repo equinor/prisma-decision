@@ -40,3 +40,4 @@ jobs:
         with:
             env-name: dev
             github-environment: Development
+        secrets: inherit

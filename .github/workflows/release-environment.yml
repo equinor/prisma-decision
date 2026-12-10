@@ -56,6 +56,7 @@ jobs:
             env-name: ${{ inputs.environment }}
             github-environment: ${{ needs.resolve.outputs.github-environment }}
             ref: ${{ needs.resolve.outputs.sha }}
+        secrets: inherit
 
     # Radix builds the UI and API as soon as the tag moves, so it only moves after the
     # infrastructure deployment succeeds.
