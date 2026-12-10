@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="NexusLabs.Needlr" Version="0.0.3-alpha-0009" />
+     <PackageReference Include="NexusLabs.Needlr.Build" Version="0.0.3-alpha-0009" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

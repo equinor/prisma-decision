@@ -13,6 +13,7 @@
     <PackageReference Include="Microsoft.Graph" Version="5.102.0" />
     <PackageReference Include="Microsoft.Identity.Web" Version="4.3.0" />
     <PackageReference Include="Microsoft.Kiota.Abstractions" Version="1.22.2" />
+    <PackageReference Include="NexusLabs.Needlr" Version="0.0.3-alpha-0009" Condition="'@(PackageReference->WithMetadataValue('Identity', 'NexusLabs.Needlr'))' == ''" />
     <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />
   </ItemGroup>
 
