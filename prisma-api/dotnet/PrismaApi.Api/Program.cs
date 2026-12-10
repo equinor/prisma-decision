@@ -41,18 +41,14 @@ public class Program
         if (!isPublicInstance && !isResearchInstance)
         {
             var clientSecret = Environment.GetEnvironmentVariable("CLIENT_SECRET");
-            var installationId = Environment.GetEnvironmentVariable("GITHUB_INSTALLATION_ID");
-            var appId = Environment.GetEnvironmentVariable("APP_ID");
             var privateKeyBase64 = Environment.GetEnvironmentVariable("GITHUB_PRIVATE_KEY_BASE64");
             if (!string.IsNullOrEmpty(clientSecret))
             {
                 builder.Configuration["AzureAd:ClientSecret"] = clientSecret;
 
             }
-            if (!string.IsNullOrEmpty(installationId) && !string.IsNullOrEmpty(appId) && !string.IsNullOrEmpty(privateKeyBase64))
+            if (!string.IsNullOrEmpty(privateKeyBase64))
             {
-                builder.Configuration["GitHubApi:InstallationId"] = installationId;
-                builder.Configuration["GitHubApi:AppId"] = appId;
                 builder.Configuration["GitHubApi:PrivateKeyBase64"] = privateKeyBase64;
             }
 
