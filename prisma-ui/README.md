@@ -12,6 +12,7 @@ A decision quality assessment tool for Equinor that helps teams structure and ev
 - **Project Import/Export and Duplication** — Import and export project data,also duplicates the project;
 - **Issue view** — Reorder issues with dnd-kit.
 - **Authentication** — Azure AD (MSAL) integration for Equinor SSO
+- **GitHub issue submission** — The top-bar dialog submits Bug, Task, or Feature feedback with project, URL, and user context through `POST /github/feedback`.
 
 ## Related
 
@@ -89,6 +90,25 @@ counterparts. Reusable issue defaults are
 in `src/utils/createIssueDraft.ts`; shared issue, option, and outcome validation is
 in `src/validators.ts`. Validation rejects blank required text without trimming
 submitted values.
+
+## GitHub issue submission
+
+Use **Send feedback** in the top bar. Feedback is required, and exactly one type
+(Bug, Task, or Feature) is selected; it defaults to Bug. The dialog shows the
+project, URL (origin and path, without query parameters or fragments), and the
+user's display name, along with a warning that GitHub issues are public. These
+details are appended to the feedback when it is submitted.
+
+**Send** replaces the form with a confirmation that links to the created issue.
+**Send and add another** clears the feedback, resets the type to Bug, and shows a
+dismissible success banner linking to the created issue. Errors preserve the draft.
+The form uses EDS Dialog, Banner, Chip, TextArea, and Button. Feedback accepts
+Markdown; file uploads and a rich-text preview are not provided.
+
+The API sends the feedback and the open issues to Prisma-AI, which generates the
+issue title and identifies likely duplicates, including differently worded reports
+of the same problem. Likely duplicates are still created and left open, but get the
+`duplicate` label and a `Duplicate of #…` reference.
 
 ## Project Structure
 
