@@ -45,7 +45,7 @@ The three identifiers below are non-secret configuration and belong in GitHub **
 not source-code credentials or GitHub secrets. The existing EF migration workflow continues to use
 its existing environment secrets.
 
-| GitHub environment | Bicep environment | `AZURE_CLIENT_ID` |
+| GitHub environment | Bicep environment | `AZURE_INFRA_CLIENT_ID` |
 | --- | --- | --- |
 | Development | dev | `62fad29b-f42a-4055-9e9f-a82de5cd8446` |
 | Test | test | `6a9ff0a3-7200-46de-8d66-667eee330bf8` |
