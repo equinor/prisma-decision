@@ -49,10 +49,6 @@ spec:
                         envVar: CLIENT_SECRET
                       - name: applicationinsightapiprod
                         envVar: APPLICATION_INSIGHTS_CONNECTION_STRING
-                      - name: GitHubInstallationId
-                        envVar: GITHUB_INSTALLATION_ID
-                      - name: GitHubAppId
-                        envVar: APP_ID
                       - name: GitHubPrivateKeyBase64
                         envVar: GITHUB_PRIVATE_KEY_BASE64
           identity:
@@ -71,10 +67,6 @@ spec:
                         envVar: CLIENT_SECRET
                       - name: applicationinsightapiptest
                         envVar: APPLICATION_INSIGHTS_CONNECTION_STRING
-                      - name: GitHubInstallationId
-                        envVar: GITHUB_INSTALLATION_ID
-                      - name: GitHubAppId
-                        envVar: APP_ID
                       - name: GitHubPrivateKeyBase64
                         envVar: GITHUB_PRIVATE_KEY_BASE64
           identity:
@@ -93,10 +85,6 @@ spec:
                         envVar: CLIENT_SECRET
                       - name: applicationinsightapidev
                         envVar: APPLICATION_INSIGHTS_CONNECTION_STRING
-                      - name: GitHubInstallationId
-                        envVar: GITHUB_INSTALLATION_ID
-                      - name: GitHubAppId
-                        envVar: APP_ID
                       - name: GitHubPrivateKeyBase64
                         envVar: GITHUB_PRIVATE_KEY_BASE64
           identity:
