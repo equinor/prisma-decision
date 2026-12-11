@@ -24,6 +24,19 @@ export const BOTTOM_LAYER_Z_INDEX = 0;
 const requiredText = (message: string) =>
 	z.string().refine(value => value.trim().length > 0, message);
 
+export const gitHubIssueTypes = ['Bug', 'Task', 'Feature'] as const;
+
+export type GitHubIssueTypes = (typeof gitHubIssueTypes)[number];
+
+export const gitHubIssueSchema = z.object({
+	type: z.enum(gitHubIssueTypes),
+	feedback: requiredText('Feedback is required').max(60000, 'Feedback is too long'),
+	issue_number: z.number().int().positive().optional(),
+	issue_url: z.url().optional(),
+});
+
+export type GitHubIssue = z.infer<typeof gitHubIssueSchema>;
+
 export const objectiveSchema = z.object({
 	id: z.guid(),
 	name: z.string().min(1, 'Objective name is required'),
@@ -287,6 +300,14 @@ export const solutionEvidenceResponseSchema = z.object({
 	expected_utility: z.number().default(0),
 });
 
+export const valueOfPerfectInformationSchema = z.object({
+	uncertainty_issue_id: z.guid(),
+	base_meu: z.number(),
+	meu_with_information: z.number(),
+	value_of_information: z.number(),
+	information_arcs: z.array(edgeSchema),
+});
+
 export const probabilityTableSchema = z.object({
 	issue_id: z.guid(),
 	discrete_probabilities: z.array(discreteProbabilitySchema),
@@ -341,6 +362,7 @@ export type ProjectImportData = z.infer<typeof projectImportSchema>;
 export type Assessment = z.infer<typeof assessmentSchema>;
 export type DecisionQualityAssessment = z.infer<typeof DecisionQualityAssessmentSchema>;
 export type SolutionEvidenceResponse = z.infer<typeof solutionEvidenceResponseSchema>;
+export type ValueOfPerfectInformation = z.infer<typeof valueOfPerfectInformationSchema>;
 export type WhiteboardNode = z.infer<typeof whiteboardNode>;
 export type WhiteboardSheet = z.infer<typeof whiteboardSheet>;
 export type Uncertainty = z.infer<typeof uncertaintySchema>;

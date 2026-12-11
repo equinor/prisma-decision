@@ -38,10 +38,19 @@ development secret from Key Vault (requires access to `kvprismadecisiondevsw`):
 
 ```bash
 az login
-dotnet user-secrets set "AzureAd:ClientSecret" "$(az keyvault secret show --vault-name kvprismadecisiondevsw --name prismadecisionapidevsec --query value -o tsv)" --project prisma-api/src/PrismaApi.Api
+dotnet user-secrets set "AzureAd:ClientSecret" "$(az keyvault secret show --vault-name kvprismadecisiondevsw --name prismadecisionapidevsec --query value -o tsv)" --project prisma-api/dotnet/PrismaApi.Api
 ```
 
-`mise run setup` warns when it is missing.
+Sending feedback as a GitHub issue authenticates as the Prisma GitHub App. Its App ID and
+installation ID are not secret and are set in the `appsettings*.json` files; only the private key is
+a secret (a user secret locally, `GITHUB_PRIVATE_KEY_BASE64` from Key Vault on Radix). `mise run
+setup` asks for the path to the `.pem` file, or set it manually:
+
+```bash
+dotnet user-secrets set "GitHubApi:PrivateKeyBase64" "$(base64 -w0 path/to/private-key.pem)" --project prisma-api/dotnet/PrismaApi.Api
+```
+
+`mise run setup` warns when either secret is missing.
 
 > **Note:** User secrets are only loaded automatically when `ASPNETCORE_ENVIRONMENT=Development` or `ASPNETCORE_ENVIRONMENT=Local`
 

@@ -17,7 +17,7 @@ jobs:
             contents: read
         defaults:
             run:
-                working-directory: prisma-api/src
+                working-directory: prisma-api/dotnet
         steps:
             - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
               with:
@@ -31,11 +31,11 @@ jobs:
                   path: |
                       ~/.nuget/packages
                       ~/.dotnet/tools
-                      ./prisma-api/src/PrismaApi.Application/bin
-                      ./prisma-api/src/PrismaApi.Domain/bin
-                      ./prisma-api/src/PrismaApi.Infrastructure/bin
-                      ./prisma-api/src/PrismaApi.Api/bin
-                  key: ${{ runner.os }}-dotnet-${{ hashFiles('prisma-api/src/**/*.csproj') }}
+                      ./prisma-api/dotnet/PrismaApi.Application/bin
+                      ./prisma-api/dotnet/PrismaApi.Domain/bin
+                      ./prisma-api/dotnet/PrismaApi.Infrastructure/bin
+                      ./prisma-api/dotnet/PrismaApi.Api/bin
+                  key: ${{ runner.os }}-dotnet-${{ hashFiles('prisma-api/dotnet/**/*.csproj') }}
 
             - name: Restore NuGet packages
               run: dotnet restore PrismaApi.sln
@@ -51,7 +51,7 @@ jobs:
             contents: read
         defaults:
             run:
-                working-directory: prisma-api/src
+                working-directory: prisma-api/dotnet
         steps:
             - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
               with:
@@ -66,11 +66,11 @@ jobs:
                   path: |
                       ~/.nuget/packages
                       ~/.dotnet/tools
-                      ./prisma-api/src/PrismaApi.Application/bin
-                      ./prisma-api/src/PrismaApi.Domain/bin
-                      ./prisma-api/src/PrismaApi.Infrastructure/bin
-                      ./prisma-api/src/PrismaApi.Api/bin
-                  key: ${{ runner.os }}-dotnet-${{ hashFiles('prisma-api/src/**/*.csproj') }}
+                      ./prisma-api/dotnet/PrismaApi.Application/bin
+                      ./prisma-api/dotnet/PrismaApi.Domain/bin
+                      ./prisma-api/dotnet/PrismaApi.Infrastructure/bin
+                      ./prisma-api/dotnet/PrismaApi.Api/bin
+                  key: ${{ runner.os }}-dotnet-${{ hashFiles('prisma-api/dotnet/**/*.csproj') }}
 
             - name: Restore NuGet packages
               run: dotnet restore PrismaApi.sln
@@ -84,12 +84,12 @@ jobs:
               uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
               with:
                   name: TestResults
-                  path: ./prisma-api/src/PrismaApi.Test/TestResults
+                  path: ./prisma-api/dotnet/PrismaApi.Test/TestResults
 
             - name: ReportGenerator
               uses: danielpalme/ReportGenerator-GitHub-Action@c31aa4ed4f12f147061186cf2a029f307b5c3636 # 5.2.0
               with:
-                  reports: ./prisma-api/src/PrismaApi.Test/TestResults/**/*.cobertura.xml
+                  reports: ./prisma-api/dotnet/PrismaApi.Test/TestResults/**/*.cobertura.xml
                   targetdir: coveragereport
                   reporttypes: Html;MarkdownSummaryGithub
 

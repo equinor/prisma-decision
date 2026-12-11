@@ -13,7 +13,7 @@ services:
 
   api:
     build:
-      context: prisma-api/src
+      context: prisma-api/dotnet
     # Running as root for local development (SQLite needs write access to volume)
     user: "0:0"
     ports:

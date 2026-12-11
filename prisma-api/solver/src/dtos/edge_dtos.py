@@ -1,8 +1,8 @@
 import uuid
-from typing import Optional
 from pydantic import BaseModel, Field
-from src.dtos.issue_dtos import IssueOutgoingDto
 from src.dtos.node_dtos import NodeOutgoingDto
+from src.dtos.issue_dtos import IssueOutgoingDto
+from typing import Optional
 
 
 class EdgeDto(BaseModel):

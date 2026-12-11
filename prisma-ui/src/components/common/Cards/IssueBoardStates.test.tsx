@@ -39,7 +39,7 @@ const adapter: AxiosAdapter = async config => {
 		status: 200,
 		statusText: 'OK',
 		headers: {},
-		data: [structuredClone(savedIssue)],
+		data: config.url?.startsWith('/issues') ? [structuredClone(savedIssue)] : [],
 	};
 };
 
