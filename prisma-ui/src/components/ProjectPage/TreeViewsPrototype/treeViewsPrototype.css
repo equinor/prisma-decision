@@ -1,0 +1,415 @@
+/* Tree views prototype. Lines are absolutely positioned borders, so hover (2 px) never shifts layout. */
+
+.tvp-tree {
+	--tvp-line: var(--eds-border-interactive-neutral-emphasis-default);
+	--tvp-line-w: 1px;
+	color: var(--eds-text-primary);
+	font-family: var(--eds-font-family-ui);
+	/* Without these, every text line inherits the page's 16/24px text and the tree grows tall */
+	font-size: var(--eds-typography-label-sm-font-size);
+	line-height: var(--eds-typography-label-sm-line-height);
+	/* React Flow turns off pointer events on nodes that are not draggable or selectable */
+	pointer-events: all;
+}
+
+/* Typography: size = importance; names and results bold, entered values medium, labels regular */
+.tvp-name,
+.tvp-result {
+	font-size: var(--eds-typography-label-md-font-size);
+	line-height: var(--eds-typography-label-md-line-height);
+	font-weight: 700;
+}
+.tvp-branch-name {
+	font-size: var(--eds-typography-label-sm-font-size);
+	line-height: var(--eds-typography-label-sm-line-height);
+	font-weight: 400;
+	/* Same limit as node names (130 px node − symbol − gap): longer names wrap */
+	display: inline-block;
+	max-width: 106px;
+	overflow-wrap: break-word;
+}
+.tvp-entered {
+	font-size: var(--eds-typography-label-sm-font-size);
+	line-height: var(--eds-typography-label-sm-line-height);
+	font-weight: 500;
+	white-space: nowrap;
+}
+.tvp-prefix {
+	font-size: var(--eds-typography-label-xs-font-size);
+	line-height: var(--eds-typography-label-xs-line-height);
+	font-weight: 400;
+	color: var(--eds-text-secondary);
+	margin-right: 4px;
+}
+.tvp-meta {
+	font-size: var(--eds-typography-label-xs-font-size);
+	line-height: var(--eds-typography-label-xs-line-height);
+	font-weight: 500;
+	color: var(--eds-text-secondary);
+	white-space: nowrap;
+}
+
+/* Lines */
+.tvp-line {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	border-top: var(--tvp-line-w) solid var(--tvp-line);
+}
+.tvp-stub {
+	position: relative;
+	align-self: stretch;
+	width: 12px;
+	margin-left: 8px;
+}
+.tvp-stub > .tvp-line {
+	top: 50%;
+}
+
+/* Bracket rail on the left of each branch row */
+.tvp-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	padding-left: 8px;
+}
+.tvp-rail {
+	position: absolute;
+	left: 0;
+	width: 8px;
+	border-color: var(--tvp-line);
+	border-style: solid;
+	border-width: 0;
+	pointer-events: none;
+}
+.tvp-row[data-pos='only'] > .tvp-rail {
+	top: 50%;
+	border-top-width: var(--tvp-line-w);
+}
+.tvp-row[data-pos='first'] > .tvp-rail {
+	top: 50%;
+	bottom: 0;
+	border-left-width: var(--tvp-line-w);
+	border-top-width: var(--tvp-line-w);
+	border-top-left-radius: 6px;
+}
+.tvp-row[data-pos='last'] > .tvp-rail {
+	top: 0;
+	bottom: calc(50% - var(--tvp-line-w));
+	border-left-width: var(--tvp-line-w);
+	border-bottom-width: var(--tvp-line-w);
+	border-bottom-left-radius: 6px;
+}
+.tvp-row[data-pos='middle'] > .tvp-rail {
+	top: 0;
+	bottom: 0;
+	border-left-width: var(--tvp-line-w);
+}
+.tvp-row[data-pos='middle'] > .tvp-rail::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	border-top: var(--tvp-line-w) solid var(--tvp-line);
+}
+
+/* Hovering a branch highlights it and everything after it */
+.tvp-row:not([data-pruned]):has(> .tvp-seg:hover, > .tvp-seg-action:hover),
+.tvp-compact-row:has(> .tvp-line-col > .tvp-seg[data-action]:hover) {
+	--tvp-line: var(--eds-border-interactive-neutral-emphasis-hover);
+	--tvp-line-w: 2px;
+}
+.tvp-seg .tvp-seg-action {
+	opacity: 0;
+}
+.tvp-seg:hover .tvp-seg-action,
+.tvp-seg:focus-within .tvp-seg-action,
+.tvp-row > .tvp-seg-action:hover,
+.tvp-row > .tvp-seg-action:focus-within {
+	opacity: 1;
+}
+/* The close button sits before the segment in the row, so show it from the segment's hover too */
+.tvp-row > .tvp-seg-action {
+	opacity: 0;
+}
+.tvp-row:has(> .tvp-seg:hover) > .tvp-seg-action {
+	opacity: 1;
+}
+
+/* Pruned branches drawn in place */
+.tvp-row[data-pruned] {
+	--tvp-line: var(--eds-border-non-interactive-neutral-default);
+}
+.tvp-row[data-pruned] > .tvp-seg .tvp-line {
+	border-top-style: dashed;
+}
+.tvp-row[data-pruned] > .tvp-seg .tvp-branch-name,
+.tvp-row[data-pruned] > .tvp-seg .tvp-entered {
+	color: var(--eds-text-tertiary);
+}
+
+/* Node: hovering turns it into a card 8 px outside the node, without shifting anything */
+.tvp-node-wrap {
+	position: relative;
+}
+.tvp-node-wrap:hover,
+.tvp-node-wrap:focus-within {
+	z-index: 20;
+}
+.tvp-node {
+	position: relative;
+	cursor: pointer;
+	outline: none;
+}
+.tvp-card {
+	position: absolute;
+	inset: -8px;
+	border-radius: 4px;
+	border: 1px solid transparent;
+	pointer-events: none;
+}
+.tvp-node:hover > .tvp-card,
+.tvp-node:focus-visible > .tvp-card {
+	background: var(--eds-background-surface);
+	border-color: var(--eds-border-interactive-neutral-muted-hover);
+}
+.tvp-node[data-selected] > .tvp-card {
+	background: var(--eds-background-surface);
+	border-color: var(--eds-border-interactive-accent-emphasis-default);
+}
+.tvp-node:focus-visible > .tvp-card {
+	outline: 2px solid var(--eds-border-interactive-accent-emphasis-default);
+	outline-offset: 2px;
+}
+.tvp-node .tvp-hover-only {
+	visibility: hidden;
+}
+.tvp-node-wrap:hover .tvp-hover-only,
+.tvp-node:focus-visible .tvp-hover-only,
+.tvp-node-wrap:focus-within .tvp-zoom {
+	visibility: visible;
+}
+/* Pruned count: shown on hover or focus of its node (or fan header), and while it is open.
+   Opacity, not visibility, so keyboard users can still tab to it */
+.tvp-reveal {
+	opacity: 0;
+}
+.tvp-node-wrap:hover .tvp-reveal,
+.tvp-node-wrap:focus-within .tvp-reveal,
+.tvp-fan-head:hover .tvp-reveal,
+.tvp-fan-head:focus-within .tvp-reveal,
+.tvp-reveal:has([aria-pressed='true']) {
+	opacity: 1;
+}
+
+/* Symbols */
+.tvp-symbol {
+	display: block;
+	width: 16px;
+	height: 16px;
+	flex: none;
+	overflow: visible;
+	stroke-width: 1.5px;
+}
+.tvp-symbol[data-kind='Decision'] {
+	stroke: var(--eds-border-non-interactive-warning-emphasis);
+	fill: var(--eds-background-non-interactive-warning-muted);
+}
+.tvp-symbol[data-kind='Uncertainty'] {
+	stroke: var(--eds-border-non-interactive-success-emphasis);
+	fill: var(--eds-background-non-interactive-success-muted);
+}
+.tvp-symbol[data-kind='End'] {
+	stroke: var(--eds-background-interactive-info-emphasis-default);
+	fill: none;
+}
+
+/* Compact tree: each node's options/outcomes sit together in a bracket that opens and closes */
+.tvp-fan-row {
+	padding-right: 8px;
+}
+.tvp-fan-row > .tvp-rail-end {
+	position: absolute;
+	right: 0;
+	width: 8px;
+	border-color: var(--tvp-line);
+	border-style: solid;
+	border-width: 0;
+	pointer-events: none;
+}
+.tvp-fan-row[data-pos='first'] > .tvp-rail-end {
+	top: 50%;
+	bottom: 0;
+	border-right-width: var(--tvp-line-w);
+	border-top-width: var(--tvp-line-w);
+	border-top-right-radius: 6px;
+}
+.tvp-fan-row[data-pos='last'] > .tvp-rail-end {
+	top: 0;
+	bottom: calc(50% - var(--tvp-line-w));
+	border-right-width: var(--tvp-line-w);
+	border-bottom-width: var(--tvp-line-w);
+	border-bottom-right-radius: 6px;
+}
+.tvp-fan-row[data-pos='middle'] > .tvp-rail-end {
+	top: 0;
+	bottom: 0;
+	border-right-width: var(--tvp-line-w);
+}
+.tvp-fan-row[data-pos='middle'] > .tvp-rail-end::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	border-top: var(--tvp-line-w) solid var(--tvp-line);
+}
+
+/* Overlap rail segments by half a pixel to hide anti-aliasing seams at low zoom */
+.tvp-row[data-pos='first'] > .tvp-rail,
+.tvp-fan-row[data-pos='first'] > .tvp-rail-end {
+	bottom: -0.5px;
+}
+.tvp-row[data-pos='middle'] > .tvp-rail,
+.tvp-fan-row[data-pos='middle'] > .tvp-rail-end {
+	top: -0.5px;
+	bottom: -0.5px;
+}
+.tvp-row[data-pos='last'] > .tvp-rail,
+.tvp-fan-row[data-pos='last'] > .tvp-rail-end {
+	top: -0.5px;
+}
+
+/* Decision/Solution tree: flat elements placed by SlimTree's layout (nodes in columns by depth) */
+.tvp-laid {
+	position: relative;
+}
+.tvp-laid > [data-lid],
+.tvp-laid > [data-fanhead],
+.tvp-laid > .tvp-seg {
+	position: absolute;
+	width: max-content;
+}
+.tvp-stub-line {
+	position: absolute;
+	border-top: var(--tvp-line-w) solid var(--tvp-line);
+	pointer-events: none;
+}
+.tvp-elbow {
+	position: absolute;
+	width: 8px;
+	border: 0 solid var(--tvp-line);
+	pointer-events: none;
+}
+.tvp-elbow[data-dir='up'] {
+	border-left-width: var(--tvp-line-w);
+	border-top-width: var(--tvp-line-w);
+	border-top-left-radius: 6px;
+}
+.tvp-elbow[data-dir='down'] {
+	border-left-width: var(--tvp-line-w);
+	border-bottom-width: var(--tvp-line-w);
+	border-bottom-left-radius: 6px;
+}
+.tvp-elbow[data-dir='flat'] {
+	border-top-width: var(--tvp-line-w);
+}
+.tvp-act {
+	position: absolute;
+	z-index: 10;
+	opacity: 0;
+}
+.tvp-act[data-show],
+.tvp-act:focus-within {
+	opacity: 1;
+}
+/* Hovering a branch highlights it and everything after it */
+.tvp-laid [data-hot] {
+	--tvp-line: var(--eds-border-interactive-neutral-emphasis-hover);
+	--tvp-line-w: 2px;
+	z-index: 1;
+}
+.tvp-laid [data-lpruned] {
+	--tvp-line: var(--eds-border-non-interactive-neutral-default);
+}
+.tvp-laid .tvp-seg[data-lpruned] .tvp-line {
+	border-top-style: dashed;
+}
+.tvp-laid .tvp-seg[data-lpruned] .tvp-branch-name,
+.tvp-laid .tvp-seg[data-lpruned] .tvp-entered {
+	color: var(--eds-text-tertiary);
+}
+
+/* A segment with an action can also be clicked anywhere (mouse only, to be judged in testing) */
+.tvp-seg[data-action] {
+	cursor: pointer;
+}
+
+/* Compact tree, Lines look: each option/outcome ends in an arrow towards the next node */
+.tvp-arrow {
+	position: absolute;
+	right: 1px;
+	top: 0;
+	width: 6px;
+	height: 6px;
+	border-top: var(--tvp-line-w) solid var(--tvp-line);
+	border-right: var(--tvp-line-w) solid var(--tvp-line);
+	transform: translateY(-50%) rotate(45deg);
+	pointer-events: none;
+}
+
+/* Compact tree, picker variant: a small count on the line opens the options/outcomes */
+.tvp-picker {
+	min-width: 20px;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 9px;
+	border: 1px solid var(--tvp-line);
+	background: var(--eds-background-canvas);
+	color: var(--eds-text-secondary);
+	font-size: var(--eds-typography-label-xs-font-size);
+	line-height: 16px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.tvp-picker:hover,
+.tvp-picker[data-open] {
+	background: var(--eds-background-interactive-neutral-muted-hover);
+	color: var(--eds-text-primary);
+}
+.tvp-picker:focus-visible {
+	outline: 2px solid var(--eds-border-interactive-accent-emphasis-default);
+	outline-offset: 2px;
+}
+
+/* Compact tree: the lines of one node share the widest line's width, so the next nodes line up */
+.tvp-compact-groups {
+	position: relative;
+	display: grid;
+	grid-template-columns: auto auto auto;
+}
+.tvp-row.tvp-compact-row {
+	display: grid;
+	grid-column: span 3;
+	grid-template-columns: subgrid;
+	align-items: center;
+	justify-items: start;
+}
+.tvp-compact-row > .tvp-line-col,
+.tvp-compact-row > .tvp-stub {
+	justify-self: stretch;
+}
+.tvp-line-col {
+	display: flex;
+	align-self: stretch;
+	align-items: center;
+}
+.tvp-line-col > * {
+	flex: 1 1 auto;
+}
+/* The node's outgoing line grows when the node column is widened to match its depth */
+.tvp-node-col > .tvp-stub {
+	flex: 1 0 auto;
+}

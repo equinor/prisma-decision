@@ -31,7 +31,7 @@ export const StateUtilityMarker = ({
 				className={cn(
 					'influence-shape-marker nodrag nopan flex cursor-pointer items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--eds-color-border-focus)',
 					inline
-						? 'pointer-events-auto relative size-6 shrink-0 text-(--eds-color-text-strong)'
+						? 'pointer-events-auto relative size-6 shrink-0'
 						: 'absolute top-1/2 z-20 size-7 -translate-y-1/2',
 				)}
 				onClick={event => {
@@ -40,10 +40,18 @@ export const StateUtilityMarker = ({
 				}}
 			>
 				{inline ? (
-					<span
-						aria-hidden
-						className="size-6 bg-current mask-[url('/state-utility-indicator.svg')] mask-center mask-no-repeat"
-					/>
+					// Utility icon in the Utility node colours: inner diamond filled, outline stroked.
+					<svg aria-hidden width={24} height={24} viewBox='0 0 24 24'>
+						<path
+							className='fill-(--eds-color-bg-info-canvas)'
+							d='M19.9475 12.8199C20.4002 12.3673 20.4002 11.6327 19.9475 11.1801L12.8199 4.05253C12.3673 3.59984 11.6327 3.59984 11.1801 4.05253L4.05253 11.1801C3.59984 11.6327 3.59984 12.3673 4.05253 12.8199L11.1801 19.9475C11.6327 20.4002 12.3673 20.4002 12.8199 19.9475L19.9475 12.8199Z'
+						/>
+						<path
+							className='fill-(--eds-color-border-info-strong)'
+							fillRule='evenodd'
+							d='M19.9475 12.8199C20.4002 12.3673 20.4002 11.6327 19.9475 11.1801L12.8199 4.05253C12.3673 3.59984 11.6327 3.59984 11.1801 4.05253L4.05253 11.1801C3.59984 11.6327 3.59984 12.3673 4.05253 12.8199L11.1801 19.9475C11.6327 20.4002 12.3673 20.4002 12.8199 19.9475L19.9475 12.8199ZM14.0311 21.1586C12.9092 22.2805 11.0908 22.2805 9.96893 21.1586L2.84141 14.0311C1.71953 12.9092 1.71953 11.0908 2.84141 9.96893L9.96893 2.84141C11.0908 1.71953 12.9092 1.71953 14.0311 2.84141L21.1586 9.96893C22.2805 11.0908 22.2805 12.9092 21.1586 14.0311L14.0311 21.1586Z'
+						/>
+					</svg>
 				) : (
 					<svg
 						aria-hidden
