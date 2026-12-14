@@ -10,6 +10,8 @@ public class Program
         var webApplication = new Syringe()
                             .UsingSourceGen()
                             .ForWebApplication()
+                            .UsingOptions(() => CreateWebApplicationOptions.Default
+                                .UsingApplicationName(typeof(Program).Assembly.GetName().Name!))
                             .BuildWebApplication();
         webApplication.Run();
 
