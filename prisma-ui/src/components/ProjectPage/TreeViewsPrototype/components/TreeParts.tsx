@@ -121,7 +121,9 @@ export const SlimNode = ({
 			<div className='relative grid grid-cols-[16px_auto] items-center gap-x-2'>
 				<TreeSymbol kind={kind} />
 				{name ? (
-					<span className='tvp-name max-w-[106px] wrap-break-word'>{name}</span>
+					<span className='tvp-name max-w-[106px] wrap-break-word' data-beside-name>
+						<span>{name}</span>
+					</span>
 				) : (
 					<span />
 				)}

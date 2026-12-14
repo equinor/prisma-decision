@@ -10,6 +10,7 @@ import {
 	visibleBranches,
 } from '../model/treeModel';
 import { TreeVisibility } from '../model/visibility';
+import { fitNodeNames } from './fitNodeNames';
 import { formatCumulative, formatProbability, formatValue } from './format';
 import { segActionProps } from './segAction';
 import {
@@ -372,6 +373,7 @@ const applyLayout = (container: HTMLElement, tree: LayoutNode) => {
 	const actions = byAttribute(container, 'data-act');
 	const heads = byAttribute(container, 'data-fanhead');
 	segments.forEach(el => (el.style.minWidth = ''));
+	fitNodeNames(container);
 	// Where the line sits in a branch: its label above and values below can differ in height
 	const lineOffset = new Map(
 		[...segments].map(([key, el]) => [

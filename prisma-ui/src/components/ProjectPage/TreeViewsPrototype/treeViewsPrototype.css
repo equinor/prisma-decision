@@ -23,9 +23,8 @@
 	font-size: var(--eds-typography-label-sm-font-size);
 	line-height: var(--eds-typography-label-sm-line-height);
 	font-weight: 400;
-	/* Same limit as node names (130 px node − symbol − gap): longer names wrap */
 	display: inline-block;
-	max-width: 106px;
+	max-width: 120px;
 	overflow-wrap: break-word;
 }
 .tvp-entered {

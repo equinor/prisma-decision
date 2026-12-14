@@ -6,6 +6,7 @@ import { cn } from '../../../../utils/cn';
 import { CompactGroup, CompactNode, CompactState, Range } from '../model/compactModel';
 import { CompactVisibility } from '../model/visibility';
 import { CompactLook } from '../usePrototypeSettings';
+import { fitNodeNames } from './fitNodeNames';
 import { formatProbability, formatRange } from './format';
 import { segActionProps } from './segAction';
 import { EndLabel, FanHeader, LineAction, NodeLayout, SlimNode, Value } from './TreeParts';
@@ -40,18 +41,24 @@ export const CompactTree = ({
 	// Line up nodes and lines by depth across the whole tree, not just among siblings:
 	// measure natural widths, then give every node/line at a depth the widest one's width
 	useLayoutEffect(() => {
-		const columns = [...ref.current!.querySelectorAll<HTMLElement>('[data-col]')];
-		columns.forEach(el => (el.style.minWidth = ''));
-		const widest = new Map<string, number>();
-		columns.forEach(el => {
-			const key = el.dataset.col!;
-			widest.set(key, Math.max(widest.get(key) ?? 0, el.offsetWidth));
-		});
-		columns.forEach(el => (el.style.minWidth = `${widest.get(el.dataset.col!)}px`));
+		const alignColumns = () => {
+			if (!ref.current) return;
+			const columns = [...ref.current.querySelectorAll<HTMLElement>('[data-col]')];
+			columns.forEach(el => (el.style.minWidth = ''));
+			fitNodeNames(ref.current);
+			const widest = new Map<string, number>();
+			columns.forEach(el => {
+				const key = el.dataset.col!;
+				widest.set(key, Math.max(widest.get(key) ?? 0, el.offsetWidth));
+			});
+			columns.forEach(el => (el.style.minWidth = `${widest.get(el.dataset.col!)}px`));
+		};
+		alignColumns();
+		if (document.fonts?.status === 'loading') void document.fonts.ready.then(alignColumns);
 	});
 	return (
 		<CompactTreeContext value={context}>
-			<div ref={ref}>
+			<div ref={ref} className='w-max'>
 				<NodeView node={root} depth={0} inBranch={false} lineEv={root.ev} />
 			</div>
 		</CompactTreeContext>
