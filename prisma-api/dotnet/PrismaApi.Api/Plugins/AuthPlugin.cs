@@ -23,13 +23,10 @@ namespace PrismaApi.Api.Plugins
             if (!isPublicInstance && !isResearchInstance)
             {
 
-                var installationId = Environment.GetEnvironmentVariable("GITHUB_INSTALLATION_ID");
-                var appId = Environment.GetEnvironmentVariable("APP_ID");
                 var privateKeyBase64 = Environment.GetEnvironmentVariable("GITHUB_PRIVATE_KEY_BASE64");
-                if (!string.IsNullOrEmpty(installationId) && !string.IsNullOrEmpty(appId) && !string.IsNullOrEmpty(privateKeyBase64))
+                if (!string.IsNullOrEmpty(privateKeyBase64))
                 {
-                    options.Builder.Configuration["GitHubApi:InstallationId"] = installationId;
-                    options.Builder.Configuration["GitHubApi:AppId"] = appId;
+
                     options.Builder.Configuration["GitHubApi:PrivateKeyBase64"] = privateKeyBase64;
                 }
 
