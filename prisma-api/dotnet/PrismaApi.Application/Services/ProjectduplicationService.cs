@@ -18,6 +18,7 @@ public class ProjectDuplicationService : IProjectDuplicationService
     private readonly IDiscreteUtilityService _discreteUtilityService;
     private readonly IAssessmentService _assessmentService;
     private readonly IObjectiveService _objectiveService;
+    private readonly IObjectiveEdgeService _objectiveEdgeService;
     private readonly IDecisionQualityAssessmentService _decisionQualityAssessmentService;
     private readonly IBoardNodeService _boardNodeService;
     private readonly IBoardSheetService _boardSheetService;
@@ -40,6 +41,7 @@ public class ProjectDuplicationService : IProjectDuplicationService
         IBoardSheetService boardSheetService,
         IRestrictionTableService restrictionTableService,
         IObjectiveService objectiveService,
+        IObjectiveEdgeService objectiveEdgeService,
         IStakeholderMatrixEntryService stakeholderMatrixEntryService)
     {
         _duplicationRepo = duplicationRepo;
@@ -55,6 +57,7 @@ public class ProjectDuplicationService : IProjectDuplicationService
         _boardSheetService = boardSheetService;
         _restrictionTableService = restrictionTableService;
         _objectiveService = objectiveService;
+        _objectiveEdgeService = objectiveEdgeService;
         _stakeholderMatrixEntryService = stakeholderMatrixEntryService;
         _cache = cache;
     }
@@ -136,10 +139,13 @@ public class ProjectDuplicationService : IProjectDuplicationService
         if (discreteUtilityDtos.Count > 0)
             await _discreteUtilityService.CreateAsync(discreteUtilityDtos);
 
-        var objectiveDtos = CreateObjectives(fullProject.objectives, newProjectId);
+        var objectiveDtos = CreateObjectives(fullProject.objectives, newProjectId, mappings);
 
         if (objectiveDtos.Count > 0)
             await _objectiveService.CreateAsync(objectiveDtos, user);
+        var objectiveEdgeDtos = CreateObjectiveEdges(fullProject.ObjectiveEdges, newProjectId, mappings);
+        if (objectiveEdgeDtos.Count > 0)
+            await _objectiveEdgeService.CreateAsync(objectiveEdgeDtos, user, ct);
         var stakeholderMatrixEntryDtos = CreateStakeholderMatrixEntries(fullProject.StakeholderMatrixEntries, newProjectId);
 
         if (stakeholderMatrixEntryDtos.Count > 0)
@@ -259,9 +265,12 @@ public class ProjectDuplicationService : IProjectDuplicationService
         if (discreteUtilityDtos.Count > 0)
             await _discreteUtilityService.CreateAsync(discreteUtilityDtos);
 
-        var objectiveDtos = CreateObjectives(dto.Objectives, newProjectId);
+        var objectiveDtos = CreateObjectives(dto.Objectives, newProjectId, mappings);
         if (objectiveDtos.Count > 0)
             await _objectiveService.CreateAsync(objectiveDtos, user);
+        var objectiveEdgeDtos = CreateObjectiveEdges(dto.ObjectiveEdges, newProjectId, mappings);
+        if (objectiveEdgeDtos.Count > 0)
+            await _objectiveEdgeService.CreateAsync(objectiveEdgeDtos, user, ct);
         var stakeholderMatrixEntryDtos = CreateStakeholderMatrixEntries(dto.StakeholderMatrixEntries, newProjectId);
         if (stakeholderMatrixEntryDtos.Count > 0)
             await _stakeholderMatrixEntryService.CreateAsync(stakeholderMatrixEntryDtos, user);
@@ -535,16 +544,36 @@ public class ProjectDuplicationService : IProjectDuplicationService
 
     private static List<ObjectiveIncomingDto> CreateObjectives<TObjective>(
         IEnumerable<TObjective> objectives,
-        Guid newProjectId) where TObjective : ObjectiveDto
+        Guid newProjectId,
+        IdMappings mappings) where TObjective : ObjectiveDto
     {
-        return objectives.Select(objective => new ObjectiveIncomingDto
+        return objectives.Select(objective =>
+        {
+            var newObjectiveId = Guid.NewGuid();
+            mappings.Objective[objective.Id] = newObjectiveId;
+            return new ObjectiveIncomingDto
+            {
+                Id = newObjectiveId,
+                Name = objective.Name,
+                Description = objective.Description,
+                Type = objective.Type,
+                Ordering = objective.Ordering,
+                ProjectId = newProjectId
+            };
+        }).ToList();
+    }
+
+    private static List<ObjectiveEdgeIncomingDto> CreateObjectiveEdges<TObjectiveEdge>(
+        IEnumerable<TObjectiveEdge> edges,
+        Guid newProjectId,
+        IdMappings mappings) where TObjectiveEdge : ObjectiveEdgeDto
+    {
+        return edges.Select(edge => new ObjectiveEdgeIncomingDto
         {
             Id = Guid.NewGuid(),
-            Name = objective.Name,
-            Description = objective.Description,
-            Type = objective.Type,
-            Ordering = objective.Ordering,
-            ProjectId = newProjectId
+            ProjectId = newProjectId,
+            ParentObjectiveId = GetMappedOrThrow(mappings.Objective, edge.ParentObjectiveId, "objective"),
+            ChildObjectiveId = GetMappedOrThrow(mappings.Objective, edge.ChildObjectiveId, "objective"),
         }).ToList();
     }
     private static List<StakeholderMatrixEntryIncomingDto> CreateStakeholderMatrixEntries<TStakeholder>(IEnumerable<TStakeholder> entries, Guid newProjectId)
@@ -806,6 +835,7 @@ public class ProjectDuplicationService : IProjectDuplicationService
         public Dictionary<Guid, Guid> Option { get; } = new();
         public Dictionary<Guid, Guid> BoardSheet { get; } = new();
         public Dictionary<Guid, Guid> Edge { get; } = new();
+        public Dictionary<Guid, Guid> Objective { get; } = new();
         public Dictionary<Guid, Guid> RestrictionTable { get; } = new();
     }
 }
