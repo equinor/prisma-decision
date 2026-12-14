@@ -112,6 +112,7 @@ public class Program
         builder.Services.AddScoped<IValueMetricRepository, ValueMetricRepository>();
         builder.Services.AddScoped<IStrategyRepository, StrategyRepository>();
         builder.Services.AddScoped<IObjectiveRepository, ObjectiveRepository>();
+        builder.Services.AddScoped<IObjectiveEdgeRepository, ObjectiveEdgeRepository>();
         builder.Services.AddScoped<IProjectRoleRepository, ProjectRoleRepository>();
         builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
         builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -141,6 +142,7 @@ public class Program
         builder.Services.AddScoped<IValueMetricService, ValueMetricService>();
         builder.Services.AddScoped<IStrategyService, StrategyService>();
         builder.Services.AddScoped<IObjectiveService, ObjectiveService>();
+        builder.Services.AddScoped<IObjectiveEdgeService, ObjectiveEdgeService>();
         builder.Services.AddScoped<IProjectRoleService, ProjectRoleService>();
         builder.Services.AddScoped<IBoardNodeService, BoardNodeService>();
         builder.Services.AddScoped<IBoardSheetService, BoardSheetService>();

@@ -35,6 +35,14 @@ export const objectiveSchema = z.object({
 	updated_at: z.iso.datetime().optional(),
 });
 
+export const objectiveEdgeSchema = z.object({
+	id: z.guid(),
+	project_id: z.guid(),
+	parent_objective_id: z.guid(),
+	child_objective_id: z.guid(),
+	created_at: z.iso.datetime().optional(),
+});
+
 export const userSchema = z.object({
 	user_id: z.string(),
 	name: z.string(),
@@ -239,6 +247,7 @@ export const stakeholderMatrixEntrySchema = z.object({
 export const projectImportSchema = z.object({
 	projects: projectSchema,
 	objectives: z.array(objectiveSchema).optional(),
+	objective_edges: z.array(objectiveEdgeSchema).optional(),
 	issues: z.array(issueSchema).optional(),
 	edges: z.array(edgeSchema).optional(),
 	strategies: z.array(strategySchema).optional(),
@@ -327,6 +336,7 @@ export type Strategy = z.infer<typeof strategySchema>;
 export type Option = z.infer<typeof optionSchema>;
 export type Outcome = z.infer<typeof outcomeSchema>;
 export type Objective = z.infer<typeof objectiveSchema>;
+export type ObjectiveEdge = z.infer<typeof objectiveEdgeSchema>;
 export type Issue = z.infer<typeof issueSchema>;
 export type Edge = z.infer<typeof edgeSchema>;
 export type project = z.infer<typeof projectSchema>;

@@ -2,6 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { CreateObjective } from './CreateObjective';
+import { CreateObjectiveButton } from './Hierarchy/CreateObjectiveButton';
+import { QuickAddObjective } from './Hierarchy/QuickAddObjective';
 import { ProjectObjectives } from './ProjectObjectives';
 
 const dependencies = vi.hoisted(() => ({
@@ -14,6 +16,10 @@ const dependencies = vi.hoisted(() => ({
 
 vi.mock('../ProjectContext', () => ({
 	useSelectedProject: () => dependencies.project,
+}));
+
+vi.mock('./Hierarchy/ObjectiveHierarchy', () => ({
+	ObjectiveHierarchy: ({ view }: { view: string }) => <div>{view}</div>,
 }));
 
 vi.mock('../../../hooks/useSelectedProjectObjectives', () => ({
@@ -68,6 +74,23 @@ test('shows quick-create in the objectives header without opening a popup', () =
 	expect(screen.getByRole('button', { name: 'Create objective' })).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Create Objective' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('switches directly between list, columns and tree from one toggle', async () => {
+	const user = userEvent.setup();
+	render(<ProjectObjectives />);
+
+	for (const [label, view] of [
+		['Tree', 'tree'],
+		['Columns', 'diagram'],
+	]) {
+		const button = screen.getByRole('button', { name: `${label} view` });
+		await user.click(button);
+		expect(button).toHaveAttribute('aria-pressed', 'true');
+		expect(screen.getByText(view)).toBeInTheDocument();
+	}
+	await user.click(screen.getByRole('button', { name: 'List view' }));
+	expect(screen.getByRole('form', { name: 'Create objective' })).toBeInTheDocument();
 });
 
 test('updates create-button validity while typing without submitting or blurring', async () => {
@@ -197,4 +220,49 @@ test('starts a fresh draft when switching projects', async () => {
 	expect(screen.getByRole('radio', { name: 'Fundamental' })).toBeChecked();
 	expect(screen.getByRole('button', { name: 'Create objective' })).toBeDisabled();
 	expect(dependencies.createObjective).not.toHaveBeenCalled();
+});
+
+test('creates an objective from the hierarchy header dialog and closes it', async () => {
+	const user = userEvent.setup();
+	dependencies.createObjective.mockImplementation(() => dependencies.onSuccess());
+	render(<CreateObjectiveButton />);
+
+	await user.click(screen.getByRole('button', { name: 'Create Objective' }));
+	const form = screen.getByRole('form', { name: 'Create objective' });
+	await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Maximise NPV');
+	await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Net present value');
+	await user.click(screen.getByRole('radio', { name: 'Means' }));
+	await user.click(screen.getByRole('button', { name: 'Create' }));
+
+	expect(dependencies.createObjective).toHaveBeenCalledWith(
+		expect.objectContaining({
+			name: 'Maximise NPV',
+			description: 'Net present value',
+			type: 'Mean',
+			project_id: dependencies.project.id,
+		}),
+	);
+	await waitFor(() => expect(form).not.toBeInTheDocument());
+});
+
+test('quick add creates an objective with the given type and ordering and closes', async () => {
+	const user = userEvent.setup();
+	const onClose = vi.fn();
+	dependencies.createObjective.mockImplementation(() => dependencies.onSuccess());
+	render(<QuickAddObjective type='Mean' ordering={-1} onClose={onClose} />);
+
+	await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Reduce cost');
+	await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Lower capex');
+	await user.click(screen.getByRole('button', { name: 'Add' }));
+
+	expect(dependencies.createObjective).toHaveBeenCalledWith(
+		expect.objectContaining({
+			name: 'Reduce cost',
+			description: 'Lower capex',
+			type: 'Mean',
+			ordering: -1,
+			project_id: dependencies.project.id,
+		}),
+	);
+	expect(onClose).toHaveBeenCalled();
 });
