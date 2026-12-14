@@ -283,16 +283,13 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 									onApprove={approve}
 								/>
 							)}
-							{!response?.pending &&
-								!isSending &&
-								response?.shortcuts.map(shortcut => (
-									<ShortcutChoice
-										key={shortcut.label}
-										shortcut={shortcut}
-										disabled={isBusy || hasUnsentInput}
-										onSend={sendMessage}
-									/>
-								))}
+							{!response?.pending && !isSending && !!response?.shortcuts.length && (
+								<ShortcutChoices
+									shortcuts={response.shortcuts}
+									disabled={isBusy || hasUnsentInput}
+									onSend={sendMessage}
+								/>
+							)}
 							{resultInvalid && (
 								<p role='alert' className='text-sm'>
 									The collected information is incomplete, so the project cannot
@@ -375,12 +372,13 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 	);
 };
 
-export const ShortcutChoice = ({
-	shortcut,
+// One "Also propose" row for all shortcuts; each button adds only the ticked extras it offers.
+export const ShortcutChoices = ({
+	shortcuts,
 	disabled,
 	onSend,
 }: {
-	shortcut: QuickStartResponse['shortcuts'][number];
+	shortcuts: QuickStartResponse['shortcuts'];
 	disabled: boolean;
 	onSend: (message: string) => void;
 }) => {
@@ -389,12 +387,15 @@ export const ShortcutChoice = ({
 		setChosen(prev =>
 			prev.includes(label) ? prev.filter(item => item !== label) : [...prev, label],
 		);
+	const extras = shortcuts
+		.flatMap(shortcut => shortcut.extras)
+		.filter((extra, index, all) => all.findIndex(e => e.label === extra.label) === index);
 	return (
 		<div className='flex flex-col items-start gap-1'>
-			{shortcut.extras.length > 0 && (
+			{extras.length > 0 && (
 				<div role='group' aria-label='Also propose' className='flex flex-wrap gap-x-4'>
 					<span className='self-center text-sm'>Also propose:</span>
-					{shortcut.extras.map(extra => (
+					{extras.map(extra => (
 						<Checkbox
 							key={extra.label}
 							label={extra.label}
@@ -405,22 +406,27 @@ export const ShortcutChoice = ({
 					))}
 				</div>
 			)}
-			<Button
-				variant={shortcut.extras.length ? 'contained' : 'outlined'}
-				onClick={() =>
-					onSend(
-						[
-							shortcut.message,
-							...shortcut.extras
-								.filter(extra => chosen.includes(extra.label))
-								.map(extra => extra.message),
-						].join(' '),
-					)
-				}
-				disabled={disabled}
-			>
-				{shortcut.label}
-			</Button>
+			<div className='flex flex-wrap gap-2'>
+				{shortcuts.map(shortcut => (
+					<Button
+						key={shortcut.label}
+						variant={shortcut.extras.length ? 'contained' : 'outlined'}
+						onClick={() =>
+							onSend(
+								[
+									shortcut.message,
+									...shortcut.extras
+										.filter(extra => chosen.includes(extra.label))
+										.map(extra => extra.message),
+								].join(' '),
+							)
+						}
+						disabled={disabled}
+					>
+						{shortcut.label}
+					</Button>
+				))}
+			</div>
 		</div>
 	);
 };

@@ -21,6 +21,7 @@ import { useGetStrategies } from '../hooks/api/useGetStrategies';
 import { useGetStakeholderMatrixes } from '../hooks/api/useGetStakeholderMatrixes';
 import { useSaveChatItem } from '../hooks/api/useSaveChatItem';
 import { ChatItemReview, ReviewField } from './ChatItemReview';
+import { ShortcutChoices } from './common/ProjectInformation/QuickStart';
 import {
 	getChatItemToSave,
 	type ChatInterviewResponse,
@@ -508,6 +509,18 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 									</Button>
 								)}
 							</div>
+						)}
+					{activeInterview &&
+						activeInterview.stage !== 'complete' &&
+						!activeInterview.pending &&
+						!isBusy &&
+						(!currentSection || currentSection === activeInterview.stage) &&
+						activeInterview.shortcuts.length > 0 && (
+							<ShortcutChoices
+								shortcuts={activeInterview.shortcuts}
+								disabled={!!input.trim()}
+								onSend={sendMessage}
+							/>
 						)}
 					{projectToCreate && (
 						<section

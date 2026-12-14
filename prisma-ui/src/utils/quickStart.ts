@@ -9,6 +9,7 @@ import {
 	strategyInformationSchema,
 	type ChatItemToSave,
 } from './chatInterview';
+import { chatShortcutSchema } from './chatShortcut';
 import { diagramInformationSchema, type ChatDiagram } from './diagramInformation';
 import { getProjectFromIntake } from './projectDefaults';
 
@@ -72,15 +73,7 @@ export const quickStartResponseSchema = z.object({
 			}),
 		])
 		.nullable(),
-	shortcuts: z.array(
-		z.object({
-			label: z.string().min(1),
-			message: z.string().min(1),
-			extras: z
-				.array(z.object({ label: z.string().min(1), message: z.string().min(1) }))
-				.default([]),
-		}),
-	),
+	shortcuts: z.array(chatShortcutSchema),
 	progress: z.object({
 		project_information: z.boolean(),
 		stakeholders: z.number().int(),

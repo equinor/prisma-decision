@@ -12,6 +12,7 @@ import {
 } from '../validators';
 import { createIssueDraft } from './createIssueDraft';
 import { getNextIssuePosition } from './getNextIssuePosition';
+import { chatShortcutSchema } from './chatShortcut';
 import { diagramInformationSchema, type ChatDiagram } from './diagramInformation';
 
 export const stakeholderInformationSchema = z.object({
@@ -117,6 +118,7 @@ export const chatInterviewResponseSchema = z.object({
 		])
 		.nullable(),
 	can_finish: z.boolean(),
+	shortcuts: z.array(chatShortcutSchema).default([]),
 });
 
 export type ChatInterviewResponse = z.infer<typeof chatInterviewResponseSchema>;
