@@ -64,6 +64,7 @@ namespace PrismaApi.Api.Plugins
             options.Builder.Services.AddScoped<IRestrictionTableService, RestrictionTableService>();
             options.Builder.Services.AddScoped<IRestrictionEntryService, RestrictionEntryService>();
             options.Builder.Services.AddScoped<IStakeholderMatrixEntryService, StakeholderMatrixEntryService>();
+
             var environment = options.Builder.Environment;
             if (environment.IsEnvironment("Public") || environment.IsEnvironment("Research"))
             {
@@ -80,6 +81,8 @@ namespace PrismaApi.Api.Plugins
             options.Builder.Services.AddScoped<IAssessmentService, AssessmentService>();
             options.Builder.Services.AddScoped<IDecisionQualityAssessmentService, DecisionQualityAssessmentService>();
             options.Builder.Services.AddHttpClient<IFastApiService, FastApiService>();
+            options.Builder.Services.AddHttpClient<IGitHubApiTokenService, GitHubApiTokenService>();
+            options.Builder.Services.AddHttpClient<IGitHubApiService, GitHubApiService>();
 
 
         }

@@ -38,6 +38,12 @@ namespace PrismaApi.Api.Plugins
         public void Configure(WebApplicationPluginOptions options)
         {
             var app = options.WebApplication;
+            var sqliteConnectionString = app.Configuration.GetConnectionString("SqliteConnection");
+            var runningIntegrationTests = string.Equals(
+                Environment.GetEnvironmentVariable("INTEGRATION_TEST_RUN"), "true",
+                StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(sqliteConnectionString) || runningIntegrationTests)
+                return;
             using (var scope = app.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

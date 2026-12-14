@@ -60,7 +60,7 @@ namespace PrismaApi.Api.Plugins
             var app = options.WebApplication;
             var isResearchInstance = options.WebApplication.Environment.EnvironmentName.Equals("Research", StringComparison.OrdinalIgnoreCase);
 
-            if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Local"))
+            if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Local") || isResearchInstance)
             {
                 app.UseSwagger();
                 if (!isResearchInstance)
