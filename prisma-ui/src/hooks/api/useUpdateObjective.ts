@@ -2,6 +2,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api';
 import { Objective } from '../../validators';
 import { showErrorToast } from '../../components/ShowToast';
+import { objectiveEdgesQueryKey, removeCachedEdgesOf } from './useGetObjectiveEdges';
+
+const idsWithChangedType = (previous: Objective[] | undefined, updated: Objective[]) =>
+	updated
+		.filter(objective => {
+			const before = previous?.find(item => item.id === objective.id);
+			return before && before.type !== objective.type;
+		})
+		.map(objective => objective.id);
 
 export const useUpdateObjective = (args: { onSuccess?: () => void; scope?: string } | void) => {
 	const queryClient = useQueryClient();
@@ -23,8 +32,12 @@ export const useUpdateObjective = (args: { onSuccess?: () => void; scope?: strin
 			const updatedObjectives = previousObjectives?.map(obj =>
 				obj.id === updatedObjective.id ? { ...obj, ...updatedObjective } : obj,
 			);
+			const previousEdges = await removeCachedEdgesOf(
+				queryClient,
+				idsWithChangedType(previousObjectives, [updatedObjective]),
+			);
 			queryClient.setQueryData(['objectives'], updatedObjectives);
-			return { previousObjective };
+			return { previousObjective, previousEdges };
 		},
 		onSuccess: async () => {
 			await queryClient.refetchQueries({ queryKey: ['objectives'] });
@@ -39,6 +52,8 @@ export const useUpdateObjective = (args: { onSuccess?: () => void; scope?: strin
 					),
 				);
 			}
+			queryClient.setQueryData(objectiveEdgesQueryKey, context?.previousEdges);
+			queryClient.invalidateQueries({ queryKey: objectiveEdgesQueryKey });
 			showErrorToast('Failed to update objective');
 		},
 	});
@@ -60,14 +75,20 @@ export const useUpdateObjectives = () => {
 			const updatedObjectives = previousObjectives?.map(
 				objective => objectives.find(updated => updated.id === objective.id) ?? objective,
 			);
+			const previousEdges = await removeCachedEdgesOf(
+				queryClient,
+				idsWithChangedType(previousObjectives, objectives),
+			);
 			queryClient.setQueryData(['objectives'], updatedObjectives);
-			return { previousObjectives };
+			return { previousObjectives, previousEdges };
 		},
 		onSuccess: async () => {
 			await queryClient.refetchQueries({ queryKey: ['projects'] });
 		},
 		onError: (_error, _objectives, context) => {
 			queryClient.setQueryData(['objectives'], context?.previousObjectives);
+			queryClient.setQueryData(objectiveEdgesQueryKey, context?.previousEdges);
+			queryClient.invalidateQueries({ queryKey: objectiveEdgesQueryKey });
 			showErrorToast('Failed to update objectives');
 		},
 	});
