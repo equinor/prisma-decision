@@ -7,6 +7,8 @@ on:
             - "prisma-ui/**"
             - ".github/workflows/scan-image.yml"
             - ".github/scripts/check-base-image.sh"
+            - ".github/scripts/check-base-image-local.sh"
+            - ".github/scripts/check-base-image-local.test.sh"
             - ".github/scripts/check-base-image.test.sh"
     push:
         branches: [main]

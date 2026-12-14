@@ -210,7 +210,7 @@ write_comparison() {
 try_candidates() {
   local attempts candidate digest critical high medium low better index full_candidate
   local best_candidate build_details build_exit
-  local -a baseline_severities candidate_severities
+  local -a baseline_severities candidate_severities build_options
   IFS=$'\t' read -r -a baseline_severities <<< "$baseline_counts"
   attempts=0
   best_candidate=""
@@ -241,10 +241,13 @@ try_candidates() {
       cp "$RUNNER_TEMP/Dockerfile.candidate" "$RUNNER_TEMP/Dockerfile.best"
     fi
     echo "Building $full_candidate"
-    if docker build --pull --build-arg TARGET_ENVIRONMENTS=prod \
-      -f "$RUNNER_TEMP/Dockerfile.candidate" -t scan-image:candidate "$CONTEXT"; then
+    build_options=(--pull --build-arg TARGET_ENVIRONMENTS=prod -f "$RUNNER_TEMP/Dockerfile.candidate")
+    if [ -n "${CANDIDATE_IMAGE-scan-image:candidate}" ]; then
+      build_options+=(-t "${CANDIDATE_IMAGE-scan-image:candidate}")
+    fi
+    if docker build "${build_options[@]}" "$CONTEXT"; then
       build_details="${build_details}- ${full_candidate}: build succeeded."$'\n'
-      cp "$RUNNER_TEMP/Dockerfile.candidate" "$dockerfile"
+      cp "$RUNNER_TEMP/Dockerfile.candidate" "${CANDIDATE_DOCKERFILE:-$dockerfile}"
       echo "updated=true" >> "$GITHUB_OUTPUT"
       echo "candidate=$full_candidate" >> "$GITHUB_OUTPUT"
       echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
@@ -261,7 +264,7 @@ try_candidates() {
   done < "$RUNNER_TEMP/candidates-top.tsv"
 
   if [ "$attempts" -gt 0 ]; then
-    cp "$RUNNER_TEMP/Dockerfile.best" "$dockerfile"
+    cp "$RUNNER_TEMP/Dockerfile.best" "${CANDIDATE_DOCKERFILE:-$dockerfile}"
     echo "updated=true" >> "$GITHUB_OUTPUT"
     echo "candidate=$best_candidate" >> "$GITHUB_OUTPUT"
     echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
