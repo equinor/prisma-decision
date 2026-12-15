@@ -14,6 +14,7 @@ using NexusLabs.Needlr;
 
 namespace PrismaApi.Application.Services;
 
+// this service should not be automatically registered in the dependency injection container. Since it is intended for use with az user context only, it should be manually registered where needed.
 [DoNotAutoRegister]
 public class InternalUserService : IUserProvider
 {

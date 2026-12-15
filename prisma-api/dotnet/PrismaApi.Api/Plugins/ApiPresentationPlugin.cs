@@ -6,7 +6,7 @@ using PrismaApi.Api.SecurityPolicy;
 namespace PrismaApi.Api.Plugins
 {
 
-    internal sealed class ApiDocumentationPlugin : IServiceCollectionPlugin, IWebApplicationPlugin
+    internal sealed class ApiPresentationPlugin : IServiceCollectionPlugin, IWebApplicationPlugin
     {
         private static bool NotRunningIntegrationTests = !string.Equals(
                 Environment.GetEnvironmentVariable("INTEGRATION_TEST_RUN"), "true",
