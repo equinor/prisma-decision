@@ -1,8 +1,6 @@
 using NexusLabs.Needlr.AspNet;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
-using System;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+
 
 namespace PrismaApi.Api.Plugins
 {
@@ -19,14 +17,7 @@ namespace PrismaApi.Api.Plugins
                     options.ConnectionString = appInsightsConnectionString;
                 });
             }
-            options.Builder.Services.AddMemoryCache(cacheOptions =>
-            {
-                cacheOptions.TrackStatistics = options.Builder.Environment.IsDevelopment() || options.Builder.Environment.IsEnvironment("Local");
-            });
 
         }
-
-
-
     }
 }

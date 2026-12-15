@@ -11,7 +11,6 @@ namespace PrismaApi.Api.Plugins
         public void Configure(WebApplicationBuilderPluginOptions options)
         {
             var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
-                ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
                 ?? "Production";
 
             if (environmentName.Equals("Local", StringComparison.OrdinalIgnoreCase))
