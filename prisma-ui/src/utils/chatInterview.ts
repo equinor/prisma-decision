@@ -66,6 +66,37 @@ const interviewStageSchema = z.enum([
 	'complete',
 ]);
 
+const itemReviewSchemas = [
+	z.object({
+		kind: z.literal('stakeholder'),
+		path: z.string().min(1),
+		original_name: z.string().nullable().optional(),
+		item: stakeholderInformationSchema,
+		note: z.string().nullable(),
+	}),
+	z.object({
+		kind: z.literal('objective'),
+		path: z.string().min(1),
+		original_name: z.string().nullable().optional(),
+		item: objectiveInformationSchema,
+		note: z.string().nullable(),
+	}),
+	z.object({
+		kind: z.literal('issue'),
+		path: z.string().min(1),
+		original_name: z.string().nullable().optional(),
+		item: issueInformationSchema,
+		note: z.string().nullable(),
+	}),
+	z.object({
+		kind: z.literal('strategy'),
+		original_name: z.string().nullable().optional(),
+		path: z.string().min(1),
+		item: strategyInformationSchema,
+		note: z.string().nullable(),
+	}),
+] as const;
+
 export const chatInterviewResponseSchema = z.object({
 	status: z.literal('interview'),
 	reply: z.string().trim().min(1),
@@ -80,34 +111,7 @@ export const chatInterviewResponseSchema = z.object({
 		.catchall(z.unknown()),
 	pending: z
 		.discriminatedUnion('kind', [
-			z.object({
-				kind: z.literal('stakeholder'),
-				path: z.string().min(1),
-				original_name: z.string().nullable().optional(),
-				item: stakeholderInformationSchema,
-				note: z.string().nullable(),
-			}),
-			z.object({
-				kind: z.literal('objective'),
-				path: z.string().min(1),
-				original_name: z.string().nullable().optional(),
-				item: objectiveInformationSchema,
-				note: z.string().nullable(),
-			}),
-			z.object({
-				kind: z.literal('issue'),
-				path: z.string().min(1),
-				original_name: z.string().nullable().optional(),
-				item: issueInformationSchema,
-				note: z.string().nullable(),
-			}),
-			z.object({
-				kind: z.literal('strategy'),
-				original_name: z.string().nullable().optional(),
-				path: z.string().min(1),
-				item: strategyInformationSchema,
-				note: z.string().nullable(),
-			}),
+			...itemReviewSchemas,
 			z.object({
 				kind: z.literal('influence_diagram'),
 				path: z.literal('influence_diagram'),
@@ -117,6 +121,8 @@ export const chatInterviewResponseSchema = z.object({
 			}),
 		])
 		.nullable(),
+	// New items: saved right away and shown as cards the user can undo.
+	added: z.array(z.discriminatedUnion('kind', itemReviewSchemas)).default([]),
 	can_finish: z.boolean(),
 	shortcuts: z.array(chatShortcutSchema).default([]),
 });
@@ -174,7 +180,6 @@ export const getChatItemToSave = (
 	projectId: string,
 	objectives: Objective[],
 	issues: Issue[],
-	previous: ChatItemToSave | null,
 	strategies: Strategy[] = [],
 	stakeholders: StakeholderMatrixEntry[] = [],
 ): ChatItemToSave => {
@@ -207,11 +212,7 @@ export const getChatItemToSave = (
 			path: review.path,
 			update: !!original,
 			item: stakeholderMatrixEntrySchema.parse({
-				stakeholder_matrix_id:
-					original?.stakeholder_matrix_id ??
-					(previous?.kind === 'stakeholder'
-						? previous.item.stakeholder_matrix_id
-						: crypto.randomUUID()),
+				stakeholder_matrix_id: original?.stakeholder_matrix_id ?? crypto.randomUUID(),
 				project_id: projectId,
 				stakeholder_name: review.item.name,
 				stakeholder_role: review.item.role,
@@ -228,9 +229,7 @@ export const getChatItemToSave = (
 			update: !!original,
 			item: objectiveSchema.parse({
 				...review.item,
-				id:
-					original?.id ??
-					(previous?.kind === 'objective' ? previous.item.id : crypto.randomUUID()),
+				id: original?.id ?? crypto.randomUUID(),
 				project_id: projectId,
 				ordering:
 					original?.ordering ??
@@ -247,17 +246,14 @@ export const getChatItemToSave = (
 			item: {
 				...review.item,
 				...(original ? { icon: original.icon, icon_color: original.icon_color } : {}),
-				id:
-					original?.id ??
-					(previous?.kind === 'strategy' ? previous.item.id : crypto.randomUUID()),
+				id: original?.id ?? crypto.randomUUID(),
 				project_id: projectId,
 			},
 		};
 	}
 	const original = saved(issues);
 	// A changed issue keeps its IDs, order and diagram position.
-	const defaults =
-		original ?? (previous?.kind === 'issue' ? previous.item : createIssueDraft(projectId));
+	const defaults = original ?? createIssueDraft(projectId);
 	const itemId = defaults.id;
 	const position = original
 		? { x: original.node.node_style.x_position, y: original.node.node_style.y_position }

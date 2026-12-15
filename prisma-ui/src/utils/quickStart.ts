@@ -23,7 +23,10 @@ const note = z.string().nullable();
 const path = z.string().min(1);
 
 export const quickStartResponseSchema = z.object({
-	reply: z.string().trim().min(1),
+	// Empty after undo or edits on the cards, which get no new message.
+	reply: z.string(),
+	// Shown before the cards of the added items; the reply comes after them.
+	intro: z.string().nullable().default(null),
 	// Python validates the full snapshot; the browser only returns it.
 	// `confirmed` maps each approved item's path to its JSON.
 	state: z
@@ -31,21 +34,6 @@ export const quickStartResponseSchema = z.object({
 		.catchall(z.unknown()),
 	pending: z
 		.discriminatedUnion('kind', [
-			z.object({ kind: z.literal('project'), path, item: projectInformationSchema, note }),
-			z.object({
-				kind: z.literal('stakeholder'),
-				path,
-				item: stakeholderInformationSchema,
-				note,
-			}),
-			z.object({
-				kind: z.literal('objective'),
-				path,
-				item: objectiveInformationSchema,
-				note,
-			}),
-			z.object({ kind: z.literal('issue'), path, item: issueInformationSchema, note }),
-			z.object({ kind: z.literal('strategy'), path, item: strategyInformationSchema, note }),
 			z.object({
 				kind: z.literal('influence_diagram'),
 				path,
@@ -93,6 +81,8 @@ export const quickStartResponseSchema = z.object({
 			current: z.boolean(),
 		}),
 	),
+	// Paths of the new items this turn: approved already and shown as cards.
+	added: z.array(path).default([]),
 	complete: z.boolean(),
 });
 
@@ -155,7 +145,6 @@ export const getQuickStartRecords = (
 			project.id,
 			[],
 			[],
-			null,
 		);
 		if (saved.kind === 'stakeholder') stakeholders.push(saved.item);
 	}
@@ -166,7 +155,6 @@ export const getQuickStartRecords = (
 			project.id,
 			objectives,
 			[],
-			null,
 		);
 		if (saved.kind === 'objective') objectives.push(saved.item);
 	}
@@ -177,7 +165,6 @@ export const getQuickStartRecords = (
 			project.id,
 			[],
 			issues,
-			null,
 		);
 		if (saved.kind === 'issue') issues.push(saved.item);
 	}

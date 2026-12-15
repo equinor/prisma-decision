@@ -1,7 +1,6 @@
 import { Button, CircularProgress, Dialog, Icon } from '@equinor/eds-core-react';
 import { Checkbox, Switch } from '@equinor/eds-core-react/next';
 import { close, send } from '@equinor/eds-icons';
-import { format, parseISO } from 'date-fns';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useCreateQuickStartProject } from '../../../hooks/api/useCreateQuickStartProject';
 import {
@@ -19,10 +18,42 @@ import {
 	type QuickStartReview,
 } from '../../../utils/quickStart';
 import { AiIcon } from '../AiIcon';
-import { ChatItemReview, ReviewField } from '../../ChatItemReview';
+import { FormattedMessage } from '../FormattedMessage';
+import {
+	SuggestionCards,
+	type IssueLike,
+	type SuggestionCard,
+	type SuggestionItem,
+} from '../SuggestionCards';
+import { ChatItemReview } from '../../ChatItemReview';
 import { QuickStartPanel } from './QuickStartPanel';
 
-type Message = { id: number; role: 'user' | 'assistant'; text: string };
+// A card keeps the item's last known value, so an undone item can be added back.
+// The project information card also keeps the value before the AI changed it.
+type Card = {
+	key: string;
+	path: string;
+	value: Record<string, unknown>;
+	previous?: Record<string, unknown>;
+	undone: boolean;
+};
+type CardValue = Pick<Card, 'path' | 'value'>;
+type Message = {
+	id: number;
+	role: 'user' | 'assistant';
+	text: string;
+	intro?: string | null;
+	cards?: Card[];
+};
+
+const PROJECT_PATH = 'project_information';
+const cardKinds = {
+	[PROJECT_PATH]: 'project',
+	stakeholders: 'stakeholder',
+	objectives: 'objective',
+	issues: 'issue',
+	strategies: 'strategy',
+} as const;
 
 const DEFAULT_CHAT_WIDTH = 640;
 const MIN_PANE_WIDTH = 360;
@@ -37,7 +68,7 @@ export const QuickStart = () => {
 		<>
 			<Button variant='outlined' onClick={() => setOpen(true)}>
 				<AiIcon />
-				Quick start
+				Quick start with AI
 			</Button>
 			{open && <QuickStartWindow onClose={() => setOpen(false)} />}
 		</>
@@ -58,6 +89,12 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 		error: sendingError,
 	} = useSendQuickStartMessage();
 	const {
+		mutate: changeItems,
+		isPending: isChanging,
+		isError: changeFailed,
+		error: changeError,
+	} = useSendQuickStartMessage();
+	const {
 		mutate: createProject,
 		isPending: isCreating,
 		error: creationError,
@@ -75,10 +112,16 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 	const bottomRef = useRef<HTMLDivElement>(null);
 	const layoutRef = useRef<HTMLDivElement>(null);
 	const [chatWidth, setChatWidth] = useState(DEFAULT_CHAT_WIDTH);
-	const isBusy = isSending || isCreating;
+	const isBusy = isSending || isCreating || isChanging;
 	const chatDisabled = isBusy || !openingQuestion;
 	const hasUnsentInput = !!input.trim();
 	const conversationId = getConversationId(response?.state);
+	// Unfinished issues are included too; their card shows what is known so far.
+	const issues = new Map(
+		response?.items
+			.filter(item => item.path.startsWith('issues.'))
+			.map(item => [String(item.value.name), item.value as unknown as IssueLike]),
+	);
 	useEndConversationOnLeave(conversationId);
 	const conversation: Message[] = openingQuestion
 		? [{ id: -1, role: 'assistant', text: openingQuestion }, ...messages]
@@ -92,13 +135,18 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 		bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
 	}, [messages, response, isSending]);
 
-	const addMessage = (role: Message['role'], text: string) => {
+	const addMessage = (
+		role: Message['role'],
+		text: string,
+		cards?: Card[],
+		intro?: string | null,
+	) => {
 		const id = nextId.current++;
-		setMessages(prev => [...prev, { id, role, text }]);
+		setMessages(prev => [...prev, { id, role, text, intro, cards }]);
 		return id;
 	};
 
-	const accept = (next: QuickStartResponse) => {
+	const show = (next: QuickStartResponse) => {
 		setResponse(next);
 		setResultInvalid(false);
 		setRecords(null);
@@ -109,7 +157,135 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 				setResultInvalid(true);
 			}
 		}
-		addMessage('assistant', next.reply);
+	};
+
+	const accept = (next: QuickStartResponse) => {
+		const previousProject = response?.state.confirmed[PROJECT_PATH];
+		show(next);
+		addMessage(
+			'assistant',
+			next.reply,
+			next.added.map(path => ({
+				key: path,
+				path,
+				value: next.items.find(item => item.path === path)?.value ?? {},
+				previous:
+					path === PROJECT_PATH && previousProject
+						? (JSON.parse(previousProject) as Record<string, unknown>)
+						: undefined,
+				undone: false,
+			})),
+			next.intro,
+		);
+	};
+
+	const liveValue = (card: Card) =>
+		response?.items.find(item => item.path === card.path)?.value ?? card.value;
+
+	const toSuggestionCard = (card: Card): SuggestionCard => {
+		const section = card.path.split('.')[0] as keyof typeof cardKinds;
+		// Values come from the AI's item models, which match the card's item shapes.
+		const item = {
+			kind: cardKinds[section],
+			item: card.undone ? card.value : liveValue(card),
+		} as SuggestionItem;
+		return {
+			...item,
+			key: card.key,
+			undone: card.undone,
+			undoable: card.path !== PROJECT_PATH || !!card.previous,
+		};
+	};
+
+	// Undo and edits on the cards change the state without a new message.
+	const changeCards = (
+		messageId: number,
+		request: { action: 'undo' | 'update'; paths?: string[]; items?: CardValue[] },
+		update: (card: Card, next: QuickStartResponse) => Card,
+		keys: string[],
+	) => {
+		if (!response || busyRef.current) return;
+		busyRef.current = true;
+		changeItems(
+			{
+				state: response.state,
+				transcribe,
+				...request,
+			},
+			{
+				onSuccess: next => {
+					show({ ...next, shortcuts: response.shortcuts });
+					setMessages(prev =>
+						prev.map(message =>
+							message.id === messageId
+								? {
+										...message,
+										cards: message.cards?.map(card =>
+											keys.includes(card.key) ? update(card, next) : card,
+										),
+									}
+								: message,
+						),
+					);
+				},
+				onSettled: () => {
+					busyRef.current = false;
+				},
+			},
+		);
+	};
+
+	const cardHandlers = (message: Message) => {
+		const cards = message.cards ?? [];
+		const pick = (keys: string[]) => cards.filter(card => keys.includes(card.key));
+		return {
+			onUndo: (keys: string[]) =>
+				changeCards(
+					message.id,
+					{
+						action: 'undo',
+						paths: pick(keys)
+							.filter(card => card.path !== PROJECT_PATH)
+							.map(card => card.path),
+						// Undo puts back the project information from before the AI's change.
+						items: pick(keys).flatMap(card =>
+							card.previous ? [{ path: card.path, value: card.previous }] : [],
+						),
+					},
+					card => ({ ...card, value: liveValue(card), undone: true }),
+					keys,
+				),
+			onRedo: (keys: string[]) =>
+				changeCards(
+					message.id,
+					{
+						action: 'update',
+						items: pick(keys).map(({ path, value }) => ({ path, value })),
+					},
+					card => ({ ...card, undone: false }),
+					keys,
+				),
+			onChange: (key: string, value: Record<string, unknown>) => {
+				const [card] = pick([key]);
+				const section = card.path.split('.')[0];
+				changeCards(
+					message.id,
+					{ action: 'update', items: [{ path: card.path, value }] },
+					(card, next) => ({
+						...card,
+						value,
+						// A new name gives the item a new path.
+						path:
+							next.items.find(
+								item =>
+									item.path.startsWith(`${section}.`) &&
+									item.value.name === value.name,
+							)?.path ?? card.path,
+					}),
+					[key],
+				);
+			},
+		};
 	};
 
 	const sendMessage = (message = input) => {
@@ -257,7 +433,22 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 										<span className='mt-0.5 shrink-0' aria-hidden>
 											<AiIcon />
 										</span>
-										<p className='whitespace-pre-wrap'>{message.text}</p>
+										<div className='flex min-w-0 flex-col gap-3'>
+											{message.intro && (
+												<FormattedMessage
+													text={message.intro}
+													issues={issues}
+												/>
+											)}
+											{!!message.cards?.length && (
+												<SuggestionCards
+													cards={message.cards.map(toSuggestionCard)}
+													disabled={isBusy}
+													{...cardHandlers(message)}
+												/>
+											)}
+											<FormattedMessage text={message.text} issues={issues} />
+										</div>
 									</div>
 								),
 							)}
@@ -273,6 +464,11 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 								<p role='alert' className='text-sm'>
 									{getChatErrorMessage(sendingError)} Your previous answers are
 									kept.
+								</p>
+							)}
+							{changeFailed && (
+								<p role='alert' className='text-sm'>
+									Could not change the card. {getChatErrorMessage(changeError)}
 								</p>
 							)}
 							{response?.pending && !isSending && (
@@ -442,7 +638,7 @@ const PendingReview = ({
 	hasUnsentInput: boolean;
 	onApprove: () => void;
 }) => {
-	if (review.kind !== 'project' && review.kind !== 'tables')
+	if (review.kind !== 'tables')
 		return (
 			<ChatItemReview
 				review={review}
@@ -456,46 +652,22 @@ const PendingReview = ({
 		);
 	return (
 		<section
-			aria-label={review.kind === 'project' ? 'Review project' : 'Review proposed tables'}
+			aria-label='Review proposed tables'
 			className='border-background-medium flex flex-col gap-3 rounded border p-3 text-sm'
 		>
-			{review.kind === 'project' ? (
-				<>
-					<h3 className='font-medium'>Review your project information</h3>
-					<dl className='flex flex-col gap-2'>
-						<ReviewField label='Name'>{review.item.project_name}</ReviewField>
-						<ReviewField label='Opportunity statement'>
-							{review.item.opportunity_statement}
-						</ReviewField>
-						<ReviewField label='End date'>
-							{review.item.end_date
-								? format(parseISO(review.item.end_date), 'MM/dd/yyyy (d MMMM yyyy)')
-								: 'Not given (default: 30 days from when Quick start was opened)'}
-						</ReviewField>
-						<ReviewField label='Visibility'>
-							{review.item.public_project
-								? 'Public (visible to other users)'
-								: 'Private (default unless you ask for public)'}
-						</ReviewField>
-					</dl>
-				</>
-			) : (
-				<>
-					<h3 className='font-medium'>Review the proposed tables</h3>
-					{review.item.probabilities.map(table => (
-						<div key={`p-${table.name}`} className='flex flex-col gap-1'>
-							<h4 className='font-medium'>Probabilities for {table.name}</h4>
-							<ProbabilityTable rows={table.rows} />
-						</div>
-					))}
-					{review.item.utilities.map(table => (
-						<div key={`u-${table.name}`} className='flex flex-col gap-1'>
-							<h4 className='font-medium'>Utility values for {table.name}</h4>
-							<UtilityTable rows={table.rows} />
-						</div>
-					))}
-				</>
-			)}
+			<h3 className='font-medium'>Review the proposed tables</h3>
+			{review.item.probabilities.map(table => (
+				<div key={`p-${table.name}`} className='flex flex-col gap-1'>
+					<h4 className='font-medium'>Probabilities for {table.name}</h4>
+					<ProbabilityTable rows={table.rows} />
+				</div>
+			))}
+			{review.item.utilities.map(table => (
+				<div key={`u-${table.name}`} className='flex flex-col gap-1'>
+					<h4 className='font-medium'>Utility values for {table.name}</h4>
+					<UtilityTable rows={table.rows} />
+				</div>
+			))}
 			{review.note && <p className='whitespace-pre-wrap'>{review.note}</p>}
 			<p>{reviewHint}</p>
 			{hasUnsentInput && <p>Send or clear your message first.</p>}

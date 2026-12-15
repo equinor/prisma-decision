@@ -26,7 +26,7 @@ const boundaryText = { in: 'In scope', on: 'On the boundary', out: 'Out of scope
 const whenStates = (states: ChatDiagram['discrete_utilities'][number]['parent_states']) =>
 	states.length ? ` when ${states.map(s => `${s.issue_name} = ${s.state_name}`).join(', ')}` : '';
 
-export const ReviewField = ({ label, children }: { label: string; children: ReactNode }) => (
+const ReviewField = ({ label, children }: { label: string; children: ReactNode }) => (
 	<div>
 		<dt className='font-medium'>{label}</dt>
 		<dd className='wrap-break-word whitespace-pre-wrap'>{children}</dd>

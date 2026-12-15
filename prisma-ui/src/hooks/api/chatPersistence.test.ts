@@ -244,7 +244,6 @@ test('strategy review preserves the original ID, icon and selected option IDs', 
 		projectId,
 		[],
 		[],
-		null,
 		[saved],
 	);
 	if (draft.kind !== 'strategy') throw new Error('Expected a strategy draft');
@@ -285,7 +284,6 @@ test('a changed issue keeps its IDs, order and diagram position', () => {
 		projectId,
 		[],
 		[saved, value],
-		null,
 	);
 	if (draft.kind !== 'issue') throw new Error('Expected an issue draft');
 	expect(draft.update).toBe(true);

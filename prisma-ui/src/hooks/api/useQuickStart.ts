@@ -4,10 +4,13 @@ import { quickStartResponseSchema, type QuickStartResponse } from '../../utils/q
 
 type QuickStartRequest = {
 	state: QuickStartResponse['state'] | null;
-	action: 'answer' | 'confirm';
+	action: 'answer' | 'confirm' | 'undo' | 'update';
 	transcribe: boolean;
 	message?: string;
 	path?: string;
+	// `undo` removes these items; `update` changes them or adds undone ones back.
+	paths?: string[];
+	items?: { path: string; value: unknown }[];
 };
 
 export const useSendQuickStartMessage = () =>

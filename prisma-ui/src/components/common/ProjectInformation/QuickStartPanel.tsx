@@ -7,9 +7,14 @@ import {
 	type QuickStartItem,
 	type QuickStartResponse,
 } from '../../../utils/quickStart';
-import { objectiveTypes, type IssueType, type ObjectiveType } from '../../../validators';
+import {
+	issueTypes,
+	objectiveTypes,
+	type IssueType,
+	type ObjectiveType,
+} from '../../../validators';
 import { AiIcon } from '../AiIcon';
-import { IssueTypeLabel } from '../Cards/IssueTypeLabel';
+import { IssueBadge } from '../IssueBadge';
 import { QuickStartDiagram } from './QuickStartDiagram';
 
 const notDiscussed = <p className='text-(color:--eds-text-secondary)'>Not discussed yet</p>;
@@ -77,6 +82,8 @@ const Entry = ({ item, children }: { item: QuickStartItem; children: ReactNode }
 	</div>
 );
 
+const issueOrder = [...issueTypes.filter(type => type !== 'Unassigned'), 'Unassigned'];
+
 const Name = ({ item }: { item: QuickStartItem }) => (
 	<span className={`wrap-break-word ${item.status === 'missing' ? dashed : ''}`}>
 		{String(item.value.name)}
@@ -115,7 +122,12 @@ export const QuickStartPanel = ({
 	const stakeholders = inSection('stakeholders.');
 	const objectives = inSection('objectives.');
 	const untypedObjectives = objectives.filter(item => !item.value.type);
-	const issues = inSection('issues.');
+	// Grouped by type as in the design: decisions first, issues without a type last.
+	const typeOrder = (item: QuickStartItem) => {
+		const index = issueOrder.indexOf(item.value.type as IssueType);
+		return index < 0 ? issueOrder.length : index;
+	};
+	const issues = inSection('issues.').sort((a, b) => typeOrder(a) - typeOrder(b));
 	const strategies = inSection('strategies.');
 	const suggestion =
 		response.pending?.kind === 'influence_diagram' ? response.pending.item : undefined;
@@ -216,7 +228,7 @@ export const QuickStartPanel = ({
 										<Entry item={item}>
 											<span className='flex items-center gap-2'>
 												{type ? (
-													<IssueTypeLabel type={type} />
+													<IssueBadge type={type}>{type}</IssueBadge>
 												) : (
 													<span className='rounded border border-dashed px-1 text-sm'>
 														Type?

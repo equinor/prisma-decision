@@ -65,7 +65,7 @@ The application runs at `http://localhost:5004`. The commands below run from `pr
 
 ### AI assistant
 
-The AI button in the top bar opens a chat panel, and the home page has a **Quick start** button that creates a project from a short interview. Both talk to the `prisma-decision-ai` service through `/ai-api/*`, which the Vite dev server proxies to `http://127.0.0.1:8000` (no CORS setup needed).
+The AI button in the top bar opens a chat panel, and the home page has a **Quick start with AI** button that creates a project from a short interview. Both talk to the `prisma-decision-ai` service through `/ai-api/*`, which the Vite dev server proxies to `http://127.0.0.1:8000` (no CORS setup needed).
 
 Start the AI service in a separate terminal before `npm run dev`:
 

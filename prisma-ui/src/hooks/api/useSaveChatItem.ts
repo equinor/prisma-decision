@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api';
 import { getChatStrategyPayload, type ChatItemToSave } from '../../utils/chatInterview';
 import type { Issue } from '../../validators';
@@ -10,6 +10,13 @@ const collections = {
 	issue: 'issues',
 	strategy: 'strategies',
 } as const;
+
+const invalidateDiagram = (queryClient: QueryClient) =>
+	Promise.all(
+		['edges', 'nodes', 'probabilityTables', 'utilityTables', 'decisionTree', 'solution'].map(
+			key => queryClient.invalidateQueries({ queryKey: [key] }),
+		),
+	);
 
 export const useSaveChatItem = () => {
 	const queryClient = useQueryClient();
@@ -28,16 +35,23 @@ export const useSaveChatItem = () => {
 				queryKey: [draft.kind === 'stakeholder' ? 'stakeholderMatrixes' : collection],
 			});
 		},
-		onSettled: () =>
-			Promise.all(
-				[
-					'edges',
-					'nodes',
-					'probabilityTables',
-					'utilityTables',
-					'decisionTree',
-					'solution',
-				].map(key => queryClient.invalidateQueries({ queryKey: [key] })),
-			),
+		onSettled: () => invalidateDiagram(queryClient),
+	});
+};
+
+// Undo of an item the chat saved.
+export const useDeleteChatItem = () => {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (draft: Exclude<ChatItemToSave, { kind: 'influence_diagram' }>) => {
+			const collection = collections[draft.kind];
+			const id =
+				draft.kind === 'stakeholder' ? draft.item.stakeholder_matrix_id : draft.item.id;
+			await apiClient.delete(`/${collection}/${id}`);
+			await queryClient.invalidateQueries({
+				queryKey: [draft.kind === 'stakeholder' ? 'stakeholderMatrixes' : collection],
+			});
+		},
+		onSettled: () => invalidateDiagram(queryClient),
 	});
 };

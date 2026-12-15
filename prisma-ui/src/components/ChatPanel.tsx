@@ -19,23 +19,49 @@ import { useGetObjectives } from '../hooks/api/useGetObjectives';
 import { useGetIssues } from '../hooks/api/useGetIssues';
 import { useGetStrategies } from '../hooks/api/useGetStrategies';
 import { useGetStakeholderMatrixes } from '../hooks/api/useGetStakeholderMatrixes';
-import { useSaveChatItem } from '../hooks/api/useSaveChatItem';
-import { ChatItemReview, ReviewField } from './ChatItemReview';
+import { useDeleteChatItem, useSaveChatItem } from '../hooks/api/useSaveChatItem';
+import { ChatItemReview } from './ChatItemReview';
+import { FormattedMessage } from './common/FormattedMessage';
+import { SuggestionCards, type ProjectItem, type SuggestionItem } from './common/SuggestionCards';
 import { ShortcutChoices } from './common/ProjectInformation/QuickStart';
 import {
 	getChatItemToSave,
 	type ChatInterviewResponse,
+	type ChatReview,
 	type ChatItemToSave,
 } from '../utils/chatInterview';
 import { getDefaultProjectValues, getProjectFromIntake } from '../utils/projectDefaults';
 import { chatSectionPaths, getChatPageContext } from '../utils/chatPageContext';
 import { Project, projectSchema, type StakeholderMatrixEntry } from '../validators';
 
+type AddedReview = ChatInterviewResponse['added'][number];
+type SavedItem = Exclude<ChatItemToSave, { kind: 'influence_diagram' }>;
+// A new item from the chat: saved right away, and `saved` is what is in Prisma now.
+type ChatCard = {
+	key: string;
+	projectId: string;
+	review: AddedReview;
+	saved: SavedItem | null;
+	undone: boolean;
+};
+
+// The project is saved right away; Undo puts back the saved project from before.
+type ProjectCard = { item: ProjectItem; previous: ProjectItem | null; undone: boolean };
+
 type ChatMessage = {
 	id: number;
 	role: 'user' | 'assistant';
 	text: string;
+	cards?: ChatCard[];
+	projectCard?: ProjectCard;
 };
+
+const toProjectItem = (project: Project): ProjectItem => ({
+	project_name: project.name,
+	opportunity_statement: project.opportunity_statement ?? '',
+	end_date: format(new Date(project.end_date), 'yyyy-MM-dd'),
+	public_project: project.public,
+});
 
 type ChatPanelProps = {
 	open: boolean;
@@ -94,6 +120,11 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 		error: itemSaveError,
 		reset: resetItemSave,
 	} = useSaveChatItem();
+	const { mutateAsync: saveCard } = useSaveChatItem();
+	const { mutateAsync: deleteCard } = useDeleteChatItem();
+	const [cardsBusy, setCardsBusy] = useState(false);
+	const [cardError, setCardError] = useState<string | null>(null);
+	const cardsBusyRef = useRef(false);
 	const {
 		data: openingQuestion,
 		isFetching: isLoadingOpeningQuestion,
@@ -114,6 +145,7 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 	} = useCreateProject();
 	const {
 		mutate: updateProject,
+		mutateAsync: updateProjectAsync,
 		isPending: isUpdating,
 		isError: updateFailed,
 		reset: resetUpdate,
@@ -136,7 +168,7 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const bottomRef = useRef<HTMLDivElement>(null);
 	const busyRef = useRef(false);
-	const isBusy = isSending || isCreating || isUpdating || isSavingItem;
+	const isBusy = isSending || isCreating || isUpdating || isSavingItem || cardsBusy;
 	const contextFailed =
 		stakeholdersFailed || objectivesFailed || issuesFailed || strategiesFailed;
 	const contextReady =
@@ -174,8 +206,14 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 	useEndConversationOnLeave(
 		open ? (getConversationId(activeInterview?.state) ?? intake?.conversation_id) : undefined,
 	);
+	const unsavedCards = messages.flatMap(message =>
+		(message.cards ?? [])
+			.filter(card => !card.undone && !card.saved)
+			.map(card => ({ messageId: message.id, card })),
+	);
 	const chatDisabled =
 		isBusy ||
+		unsavedCards.length > 0 ||
 		(!!activeInterview && itemSaved) ||
 		activeInterview?.stage === 'complete' ||
 		(!!pageProjectId && (!savedProject || projectsFailed)) ||
@@ -189,6 +227,9 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 	const conversation: ChatMessage[] = initialQuestion
 		? [{ id: -1, role: 'assistant', text: initialQuestion }, ...messages]
 		: messages;
+	const issueReferences = new Map(
+		projectItems('issues', issues, savedProject?.id).map(issue => [issue.name, issue]),
+	);
 
 	useEffect(() => {
 		if (open && initialQuestion && !chatDisabled) inputRef.current?.focus();
@@ -198,23 +239,19 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 		bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
 	}, [messages, openingQuestion, projectToCreate, createdProject, interview, itemSaved]);
 
-	const acceptInterview = (response: ChatInterviewResponse, afterSave = false) => {
+	const chatItemToSave = (review: ChatReview, projectId: string) =>
+		getChatItemToSave(
+			review,
+			projectId,
+			projectItems('objectives', objectives, projectId),
+			projectItems('issues', issues, projectId),
+			projectItems('strategies', strategies, projectId),
+			projectItems<StakeholderMatrixEntry>('stakeholderMatrixes', stakeholders, projectId),
+		);
+
+	const acceptInterview = (response: ChatInterviewResponse) => {
 		setItemToSave(
-			response.pending
-				? getChatItemToSave(
-						response.pending,
-						response.state.project_id,
-						projectItems('objectives', objectives, response.state.project_id),
-						projectItems('issues', issues, response.state.project_id),
-						afterSave || itemSaved ? null : itemToSave,
-						projectItems('strategies', strategies, response.state.project_id),
-						projectItems<StakeholderMatrixEntry>(
-							'stakeholderMatrixes',
-							stakeholders,
-							response.state.project_id,
-						),
-					)
-				: null,
+			response.pending ? chatItemToSave(response.pending, response.state.project_id) : null,
 		);
 		setInterview(response);
 		setItemSaved(false);
@@ -228,9 +265,135 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 			navigate(`/project/${response.state.project_id}/${chatSectionPaths[response.stage]}`);
 	};
 
-	const addReply = (text: string) => {
+	const addReply = (text: string, cards?: ChatCard[], projectCard?: ProjectCard) => {
 		const id = nextId.current++;
-		setMessages(prev => [...prev, { id, role: 'assistant', text }]);
+		setMessages(prev => [...prev, { id, role: 'assistant', text, cards, projectCard }]);
+		return id;
+	};
+
+	const updateCard = (messageId: number, key: string, change: Partial<ChatCard>) =>
+		setMessages(prev =>
+			prev.map(message =>
+				message.id === messageId
+					? {
+							...message,
+							cards: message.cards?.map(card =>
+								card.key === key ? { ...card, ...change } : card,
+							),
+						}
+					: message,
+			),
+		);
+
+	// Saves, undo and edits on the cards run one at a time and block the chat.
+	const runCards = async (task: () => Promise<void>, failure: string) => {
+		cardsBusyRef.current = true;
+		setCardsBusy(true);
+		setCardError(null);
+		try {
+			await task();
+		} catch (error) {
+			setCardError(`${failure} ${error instanceof Error ? error.message : ''}`);
+		} finally {
+			cardsBusyRef.current = false;
+			setCardsBusy(false);
+		}
+	};
+
+	const saveNewCards = (cards: { messageId: number; card: ChatCard }[]) =>
+		runCards(async () => {
+			for (const { messageId, card } of cards) {
+				const saved = chatItemToSave(card.review, card.projectId) as SavedItem;
+				await saveCard(saved);
+				updateCard(messageId, card.key, { saved });
+			}
+		}, 'Could not save the new items. Retry, or undo them to continue.');
+
+	const addInterviewReply = (response: ChatInterviewResponse) => {
+		const cards = response.added.map(review => ({
+			key: review.path,
+			projectId: response.state.project_id,
+			review,
+			saved: null,
+			undone: false,
+		}));
+		const messageId = addReply(response.reply, cards);
+		if (cards.length) void saveNewCards(cards.map(card => ({ messageId, card })));
+	};
+
+	const projectCardHandlers = (message: ChatMessage) => {
+		const card = message.projectCard;
+		const save = (item: ProjectItem, change: Partial<ProjectCard>, failure: string) => {
+			if (!card || !savedProject || busyRef.current || cardsBusyRef.current) return;
+			void runCards(async () => {
+				const project = await updateProjectAsync(
+					projectSchema.parse(getProjectFromIntake(savedProject, item)),
+				);
+				setCreatedProject(project);
+				setMessages(prev =>
+					prev.map(other =>
+						other.id === message.id && other.projectCard
+							? { ...other, projectCard: { ...other.projectCard, ...change } }
+							: other,
+					),
+				);
+			}, failure);
+		};
+		return {
+			onChange: (_key: string, item: SuggestionItem['item']) =>
+				save(
+					item as ProjectItem,
+					{ item: item as ProjectItem },
+					'Could not save the change.',
+				),
+			onUndo: () =>
+				card?.previous && save(card.previous, { undone: true }, 'Could not undo.'),
+			onRedo: () => card && save(card.item, { undone: false }, 'Could not redo.'),
+		};
+	};
+
+	const cardHandlers = (message: ChatMessage) => {
+		const cards = message.cards ?? [];
+		const act = (task: () => Promise<void>, failure: string) => {
+			if (busyRef.current || cardsBusyRef.current) return;
+			void runCards(task, failure);
+		};
+		const pick = (keys: string[]) => cards.filter(card => keys.includes(card.key));
+		return {
+			onUndo: (keys: string[]) =>
+				act(async () => {
+					for (const card of pick(keys).filter(card => !card.undone)) {
+						if (card.saved) await deleteCard(card.saved);
+						updateCard(message.id, card.key, { undone: true, saved: null });
+					}
+				}, 'Could not undo.'),
+			onRedo: (keys: string[]) =>
+				act(async () => {
+					for (const card of pick(keys).filter(card => card.undone)) {
+						const saved = chatItemToSave(card.review, card.projectId) as SavedItem;
+						await saveCard(saved);
+						updateCard(message.id, card.key, { undone: false, saved });
+					}
+				}, 'Could not add it back.'),
+			onChange: (key: string, item: SuggestionItem['item']) => {
+				const [card] = pick([key]);
+				if (!card.saved) return;
+				// The current name finds the saved item, so it keeps its ID and place.
+				const review = {
+					...card.review,
+					item,
+					original_name: card.review.item.name,
+				} as AddedReview;
+				act(async () => {
+					const saved = chatItemToSave(review, card.projectId) as SavedItem;
+					await saveCard(saved);
+					updateCard(message.id, key, {
+						review: { ...card.review, item } as AddedReview,
+						saved,
+					});
+				}, 'Could not save the change.');
+			},
+		};
 	};
 
 	const sendMessage = (message = input) => {
@@ -292,26 +455,36 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 				onSuccess: response => {
 					if (response.status === 'interview') {
 						acceptInterview(response);
-					} else if (response.status !== 'next_step') {
-						setIntake(response);
-						setInNextStep(false);
-						setProjectToCreate(
-							response.status === 'ready'
-								? projectSchema.parse(
-										getProjectFromIntake(
-											{
-												...projectDefaults,
-												...savedProject,
-												end_date: projectDefaults.end_date,
-												public: projectDefaults.public,
-											},
-											response.project_information,
-										),
-									)
-								: null,
-						);
+						addInterviewReply(response);
+						return;
 					}
-					addReply(response.reply);
+					if (response.status !== 'ready') {
+						if (response.status === 'collecting') {
+							setIntake(response);
+							setInNextStep(false);
+						}
+						addReply(response.reply);
+						return;
+					}
+					setIntake(response);
+					setInNextStep(false);
+					const project = projectSchema.parse(
+						getProjectFromIntake(
+							{
+								...projectDefaults,
+								...savedProject,
+								end_date: projectDefaults.end_date,
+								public: projectDefaults.public,
+							},
+							response.project_information,
+						),
+					);
+					addReply(response.reply, undefined, {
+						item: toProjectItem(project),
+						previous: savedProject ? toProjectItem(savedProject) : null,
+						undone: false,
+					});
+					saveProject(project);
 				},
 				onError: () => {
 					setMessages(prev => prev.filter(message => message.id !== userMessageId));
@@ -342,8 +515,9 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 				},
 				{
 					onSuccess: response => {
-						if (response.status === 'interview') acceptInterview(response, true);
-						addReply(response.reply);
+						if (response.status !== 'interview') return addReply(response.reply);
+						acceptInterview(response);
+						addInterviewReply(response);
 					},
 					onSettled: () => {
 						busyRef.current = false;
@@ -365,19 +539,16 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 		}
 	};
 
-	const approveProject = () => {
-		if (!projectToCreate || busyRef.current || input.trim()) return;
-		busyRef.current = true;
-		const saveProject = savedProject ? updateProject : createProject;
-		saveProject(projectToCreate, {
-			onSuccess: project => {
-				setCreatedProject(project);
+	// Kept in projectToCreate until saved, so a failed save can be retried.
+	const saveProject = (project: Project) => {
+		setProjectToCreate(project);
+		const save = savedProject ? updateProject : createProject;
+		save(project, {
+			onSuccess: saved => {
+				setCreatedProject(saved);
 				setProjectToCreate(null);
 				setInNextStep(true);
 				addReply(nextStepQuestion);
-			},
-			onSettled: () => {
-				busyRef.current = false;
 			},
 		});
 	};
@@ -449,22 +620,66 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 							</Button>
 						</div>
 					)}
-					{conversation.map(message => (
-						<div
-							key={message.id}
-							className={`max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap ${
-								message.role === 'user'
-									? 'bg-background-medium self-end'
-									: 'bg-background-light self-start'
-							}`}
-						>
-							{message.text}
-						</div>
-					))}
+					{conversation.map(message =>
+						message.role === 'user' ? (
+							<div
+								key={message.id}
+								className='bg-background-medium max-w-[85%] self-end rounded-lg px-3 py-2 text-sm whitespace-pre-wrap'
+							>
+								{message.text}
+							</div>
+						) : (
+							<div
+								key={message.id}
+								className={`flex flex-col gap-3 self-start text-sm ${message.cards?.length ? 'w-full' : 'max-w-[85%]'}`}
+							>
+								<FormattedMessage text={message.text} issues={issueReferences} />
+								{message.projectCard && (
+									<SuggestionCards
+										cards={[
+											{
+												kind: 'project',
+												key: 'project',
+												item: message.projectCard.item,
+												undone: message.projectCard.undone,
+												undoable: !!message.projectCard.previous,
+											},
+										]}
+										disabled={isBusy || !savedProject}
+										{...projectCardHandlers(message)}
+									/>
+								)}
+								{!!message.cards?.length && (
+									<SuggestionCards
+										cards={message.cards.map(card => ({
+											...card.review,
+											key: card.key,
+											undone: card.undone,
+										}))}
+										disabled={isBusy}
+										{...cardHandlers(message)}
+									/>
+								)}
+							</div>
+						),
+					)}
 					{isSending && (
 						<p role='status' className='text-sm opacity-60'>
 							AI is processing your message...
 						</p>
+					)}
+					{cardError && (
+						<div role='alert' className='flex flex-col items-start gap-2 text-sm'>
+							<p>{cardError}</p>
+							{unsavedCards.length > 0 && (
+								<Button
+									onClick={() => void saveNewCards(unsavedCards)}
+									disabled={isBusy}
+								>
+									Retry saving
+								</Button>
+							)}
+						</div>
 					)}
 					{sendingFailed && (
 						<p role='alert' className='text-sm'>
@@ -522,64 +737,16 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 								onSend={sendMessage}
 							/>
 						)}
-					{projectToCreate && (
-						<section
-							aria-label='Review project'
-							className='border-background-medium flex flex-col gap-3 rounded border p-3 text-sm'
-						>
-							<h3 className='font-medium'>
-								{savedProject
-									? 'Review project changes'
-									: 'Review your new project'}
-							</h3>
-							<dl className='flex flex-col gap-2'>
-								<ReviewField label='Name'>{projectToCreate.name}</ReviewField>
-								<ReviewField label='Opportunity statement'>
-									{projectToCreate.opportunity_statement}
-								</ReviewField>
-								<ReviewField label='End date'>
-									{format(
-										new Date(projectToCreate.end_date),
-										'MM/dd/yyyy (d MMMM yyyy)',
-									)}
-									{!intake?.project_information.end_date && (
-										<span>
-											{' '}
-											(default: 30 days from when this chat was initialized)
-										</span>
-									)}
-								</ReviewField>
-								<ReviewField label='Visibility'>
-									{projectToCreate.public ? 'Public' : 'Private'}
-									{intake?.project_information.public_project === null && (
-										<span> (default: private when not specified)</span>
-									)}
-								</ReviewField>
-							</dl>
-							{projectToCreate.public && (
-								<p>This project will be public and visible to other users.</p>
-							)}
+					{projectToCreate && (creationFailed || updateFailed) && (
+						<div role='alert' className='flex flex-col items-start gap-2 text-sm'>
 							<p>
-								Dates use month/day/year (MM/DD/YYYY). Send a message to change
-								these details before approving.
+								Could not save the project. Check the Prisma backend connection,
+								then try again.
 							</p>
-							{input.trim() && <p>Send your changes before creating the project.</p>}
-							<Button onClick={approveProject} disabled={isBusy || !!input.trim()}>
-								{isCreating
-									? 'Creating project...'
-									: isUpdating
-										? 'Saving changes...'
-										: savedProject
-											? 'Save changes'
-											: 'Create project'}
+							<Button onClick={() => saveProject(projectToCreate)} disabled={isBusy}>
+								Retry saving
 							</Button>
-							{(creationFailed || updateFailed) && (
-								<p role='alert'>
-									Could not save the project. Your details are still here. Check
-									the Prisma backend connection, then try again.
-								</p>
-							)}
-						</section>
+						</div>
 					)}
 					{createdProject && (
 						<div className='flex flex-col items-start gap-2 text-sm'>
