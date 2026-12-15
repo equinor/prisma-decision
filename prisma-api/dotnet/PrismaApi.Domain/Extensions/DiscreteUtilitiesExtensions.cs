@@ -6,7 +6,7 @@ namespace PrismaDotnetApi.PrismaApi.Domain.Extensions;
 
 public static class DiscreteUtilitiesExtensions
 {
-	public static void AddUtilitiesColumn(this ICollection<DiscreteUtilityDto> utilities, Guid issueId)
+	public static void AddUtilitiesColumn(this ICollection<DiscreteUtilityCellDto> utilities, Guid issueId)
 	{
 		utilities.ValidateUtilities();
 		var rows = utilities.SeparateByRow();
@@ -14,7 +14,7 @@ public static class DiscreteUtilitiesExtensions
 		foreach (var row in rows)
 		{
 			var template = row.First();
-			utilities.Add(new DiscreteUtilityDto
+			utilities.Add(new DiscreteUtilityCellDto
 			{
                 Id = IdGenerationUtils.GetDeterministicIdUtility(issueId, DomainConstants.DefaultValueMetricId, template.ParentOutcomeIds, template.ParentOptionIds),
 				ProjectId = template.ProjectId,
@@ -27,7 +27,7 @@ public static class DiscreteUtilitiesExtensions
 		}
 	}
 
-	public static void AddUtilitiesRow(this ICollection<DiscreteUtilityDto> utilities, Guid issueId, Guid addedStateId, List<Guid> siblingsOfAddedState)
+	public static void AddUtilitiesRow(this ICollection<DiscreteUtilityCellDto> utilities, Guid issueId, Guid addedStateId, List<Guid> siblingsOfAddedState)
 	{
 		utilities.ValidateUtilities();
 		var rows = utilities.SeparateByRow();
@@ -41,7 +41,7 @@ public static class DiscreteUtilitiesExtensions
 		{
 			foreach (var utility in row)
 			{
-				var newUtility = new DiscreteUtilityDto
+				var newUtility = new DiscreteUtilityCellDto
 				{
 					ProjectId = utility.ProjectId,
 					UtilityId = utility.UtilityId,
@@ -66,7 +66,7 @@ public static class DiscreteUtilitiesExtensions
 		}
 	}
 
-	private static List<IGrouping<string, DiscreteUtilityDto>> SeparateByRow(this ICollection<DiscreteUtilityDto> utilities)
+	private static List<IGrouping<string, DiscreteUtilityCellDto>> SeparateByRow(this ICollection<DiscreteUtilityCellDto> utilities)
 	{
 		return utilities.GroupBy(utility =>
 			string.Join(",", utility.ParentOptionIds.OrderBy(id => id)
@@ -74,7 +74,7 @@ public static class DiscreteUtilitiesExtensions
 			.ToList();
 	}
 
-	private static void ValidateUtilities(this ICollection<DiscreteUtilityDto> utilities)
+	private static void ValidateUtilities(this ICollection<DiscreteUtilityCellDto> utilities)
 	{
 		if (utilities.Count == 0)
 		{
@@ -89,7 +89,7 @@ public static class DiscreteUtilitiesExtensions
 	}
 
 	public static void AddUtilityParent(
-		this ICollection<DiscreteUtilityDto> utilities,
+		this ICollection<DiscreteUtilityCellDto> utilities,
 		Guid issueId,
 		ICollection<Guid> addedParentStateIds,
 		bool parentIsOption
@@ -99,13 +99,13 @@ public static class DiscreteUtilitiesExtensions
         // The expanded rows replace the original row because every valid row must reference a state of the new parent.
 
 		var utilityRows = utilities.SeparateByRow();
-		var newUtilities = new List<DiscreteUtilityDto>();
+		var newUtilities = new List<DiscreteUtilityCellDto>();
 
 		foreach (var row in utilityRows)
 		{
 			foreach (var addedParentStateId in addedParentStateIds)
 			{
-				var newRow = row.Select(u => new DiscreteUtilityDto
+				var newRow = row.Select(u => new DiscreteUtilityCellDto
 				{
 					ProjectId = u.ProjectId,
 					UtilityId = u.UtilityId,

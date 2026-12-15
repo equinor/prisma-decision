@@ -35,13 +35,9 @@ public class ProjectDuplicationRepository : IProjectDuplicationRepository
             .Include(p => p.Issues).ThenInclude(i => i.Decision).ThenInclude(d => d!.Options)
             .Include(p => p.Issues).ThenInclude(i => i.Uncertainty).ThenInclude(u => u!.Outcomes)
             .Include(p => p.Issues).ThenInclude(i => i.Uncertainty)
-                .ThenInclude(u => u!.DiscreteProbabilities).ThenInclude(dp => dp.ParentOutcomes)
-            .Include(p => p.Issues).ThenInclude(i => i.Uncertainty)
-                .ThenInclude(u => u!.DiscreteProbabilities).ThenInclude(dp => dp.ParentOptions)
+                .ThenInclude(u => u!.DiscreteProbabilities)
             .Include(p => p.Issues).ThenInclude(i => i.Utility)
-                .ThenInclude(u => u!.DiscreteUtilities).ThenInclude(du => du.ParentOutcomes)
-            .Include(p => p.Issues).ThenInclude(i => i.Utility)
-                .ThenInclude(u => u!.DiscreteUtilities).ThenInclude(du => du.ParentOptions)
+                .ThenInclude(u => u!.DiscreteUtilities)
             .AsSplitQuery()
             .FirstOrDefaultAsync(ct);
 

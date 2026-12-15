@@ -38,9 +38,6 @@ public class UtilityRepository : BaseRepository<Utility, Guid>, IUtilityReposito
     protected override IQueryable<Utility> Query()
     {
         return DbContext.Utilities
-            .Include(u => u.DiscreteUtilities)
-                .ThenInclude(du => du.ParentOutcomes)
-            .Include(u => u.DiscreteUtilities)
-                .ThenInclude(du => du.ParentOptions);
+            .Include(u => u.DiscreteUtilities);
     }
 }

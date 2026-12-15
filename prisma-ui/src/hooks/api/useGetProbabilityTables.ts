@@ -2,48 +2,44 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { apiClient } from '../../api';
 import { showErrorToast } from '../../components/ShowToast';
-import { DiscreteProbability, Issue, ProbabilityTable } from '../../validators';
+import {
+	expandSparseProbabilityRows,
+	getParentIssues,
+} from '../../components/ProjectPage/InfluenceDiagram/ConditionalTable/expandSparseDiscreteRows';
+import { DiscreteProbabilityRow, ProbabilityTable } from '../../validators';
+import { useGetEdges } from './useGetEdges';
 import { useGetIssues } from './useGetIssues';
 
-const defaultDiscreteProbabilities: DiscreteProbability[] = [];
+const defaultRows: DiscreteProbabilityRow[] = [];
+
 export const useGetProbabilityTables = () => {
 	const { issues } = useGetIssues();
-	const { data: discreteProbabilities = defaultDiscreteProbabilities, ...rest } = useQuery({
+	const { edges } = useGetEdges();
+	const { data: rows = defaultRows, ...rest } = useQuery({
 		queryKey: ['probabilityTables'],
 		queryFn: async () => {
 			try {
 				const response =
-					await apiClient.get<DiscreteProbability[]>('/discrete_probabilities');
-
+					await apiClient.get<DiscreteProbabilityRow[]>('/discrete_probabilities');
 				return response.data;
 			} catch {
 				showErrorToast('Failed to fetch probability tables');
 			}
 		},
 	});
-	const data = useMemo(
-		() => transformToProbabilityTables(discreteProbabilities, issues),
-		[discreteProbabilities, issues],
+	const data = useMemo<ProbabilityTable[]>(
+		() =>
+			issues
+				.filter(issue => issue.type === 'Uncertainty')
+				.map(issue => ({
+					issue_id: issue.id,
+					discrete_probabilities: expandSparseProbabilityRows(
+						issue,
+						getParentIssues(issue, issues, edges),
+						rows.filter(row => row.uncertainty_id === issue.uncertainty.id),
+					),
+				})),
+		[edges, issues, rows],
 	);
-	return { data, ...rest };
-};
-
-const transformToProbabilityTables = (
-	discreteProbabilities: DiscreteProbability[],
-	issues: Issue[],
-): ProbabilityTable[] => {
-	const uncertaintyIds = Array.from(new Set(discreteProbabilities.map(dp => dp.uncertainty_id)));
-	return issues
-		.filter(issue => uncertaintyIds.some(id => issue.uncertainty.id === id))
-		.map(issue => {
-			const relevantUncertaintyIds = uncertaintyIds.filter(id => issue.uncertainty.id === id);
-			return relevantUncertaintyIds.map(uncertaintyId => ({
-				issue_id: issue.id,
-				uncertainty_id: uncertaintyId,
-				discrete_probabilities: discreteProbabilities.filter(
-					dp => dp.uncertainty_id === uncertaintyId,
-				),
-			}));
-		})
-		.flat();
+	return { data, rows, ...rest };
 };

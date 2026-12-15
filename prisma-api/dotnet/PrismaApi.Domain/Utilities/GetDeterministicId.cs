@@ -20,4 +20,15 @@ public static class IdGenerationUtils
                     $"Options:{string.Join(",", parentOptionIds.OrderBy(id => id))}";
         return combined.GenerateDeterministicGuid();
     }
+
+    public static Guid GetDeterministicIdDiscreteRow(
+        Guid ownerId,
+        IEnumerable<Guid> parentOutcomeIds,
+        IEnumerable<Guid> parentOptionIds)
+    {
+        var combined = $"{ownerId}|" +
+                       $"Outcomes:{string.Join(",", parentOutcomeIds.Order())}|" +
+                       $"Options:{string.Join(",", parentOptionIds.Order())}";
+        return combined.GenerateDeterministicGuid();
+    }
 }

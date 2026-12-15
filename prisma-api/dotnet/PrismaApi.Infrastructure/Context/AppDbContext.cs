@@ -35,11 +35,7 @@ public partial class AppDbContext : DbContext
     public DbSet<Utility> Utilities => Set<Utility>();
     public DbSet<ValueMetric> ValueMetrics => Set<ValueMetric>();
     public DbSet<DiscreteProbability> DiscreteProbabilities => Set<DiscreteProbability>();
-    public DbSet<DiscreteProbabilityParentOutcome> DiscreteProbabilityParentOutcomes => Set<DiscreteProbabilityParentOutcome>();
-    public DbSet<DiscreteProbabilityParentOption> DiscreteProbabilityParentOptions => Set<DiscreteProbabilityParentOption>();
     public DbSet<DiscreteUtility> DiscreteUtilities => Set<DiscreteUtility>();
-    public DbSet<DiscreteUtilityParentOutcome> DiscreteUtilityParentOutcomes => Set<DiscreteUtilityParentOutcome>();
-    public DbSet<DiscreteUtilityParentOption> DiscreteUtilityParentOptions => Set<DiscreteUtilityParentOption>();
     public DbSet<Strategy> Strategies => Set<Strategy>();
     public DbSet<StrategyOption> StrategyOptions => Set<StrategyOption>();
     public DbSet<Objective> Objectives => Set<Objective>();
@@ -56,6 +52,7 @@ public partial class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Ignore<DiscreteRowData>();
 
         Project.OnModelConfiguring(modelBuilder);
         Issue.OnModelConfiguring(modelBuilder);
@@ -68,11 +65,7 @@ public partial class AppDbContext : DbContext
         Uncertainty.OnModelConfiguring(modelBuilder);
         Utility.OnModelConfiguring(modelBuilder);
         DiscreteProbability.OnModelConfiguring(modelBuilder);
-        DiscreteProbabilityParentOutcome.OnModelConfiguring(modelBuilder);
-        DiscreteProbabilityParentOption.OnModelConfiguring(modelBuilder);
         DiscreteUtility.OnModelConfiguring(modelBuilder);
-        DiscreteUtilityParentOutcome.OnModelConfiguring(modelBuilder);
-        DiscreteUtilityParentOption.OnModelConfiguring(modelBuilder);
         ValueMetric.OnModelConfiguring(modelBuilder);
         Strategy.OnModelConfiguring(modelBuilder);
         StrategyOption.OnModelConfiguring(modelBuilder);
@@ -223,43 +216,29 @@ public partial class AppDbContext : DbContext
 
         if (deletedOutcomeIds.Any())
         {
-            // Load the parent outcome relationships and the discrete probabilities they reference
-            var affectedProbParentOutcomes = await DiscreteProbabilityParentOutcomes
-                .AsSplitQuery()
-                .Where(po => deletedOutcomeIds.Contains(po.ParentOutcomeId))
-                .Include(po => po.DiscreteProbability)
-                    .ThenInclude(dp => dp!.ParentOptions)
-                .Include(po => po.DiscreteProbability)
-                    .ThenInclude(dp => dp!.ParentOutcomes)
-                .ToListAsync(cancellationToken);
+            var probabilities = await DiscreteProbabilities.ToListAsync(cancellationToken);
+            foreach (var probability in probabilities)
+            {
+                if (probability.Data.ParentOutcomeIds.Any(deletedOutcomeIds.Contains))
+                {
+                    DiscreteProbabilities.Remove(probability);
+                    continue;
+                }
 
-            var affectedProbs = affectedProbParentOutcomes
-                .Select(po => po.DiscreteProbability)
-                .Where(dp => dp != null)
-                .Distinct()
-                .Cast<DiscreteProbability>()
-                .ToList();
+                foreach (var deletedOutcomeId in deletedOutcomeIds)
+                {
+                    probability.Data.Values.Remove(deletedOutcomeId);
+                }
 
-            DiscreteProbabilities.RemoveRange(affectedProbs);
+                if (probability.Data.Values.Count == 0)
+                {
+                    DiscreteProbabilities.Remove(probability);
+                }
+            }
 
-            // Load the parent outcome relationships and the discrete utilities they reference
-            var affectedUtilParentOutcomes = await DiscreteUtilityParentOutcomes
-                .AsSplitQuery()
-                .Where(uo => deletedOutcomeIds.Contains(uo.ParentOutcomeId))
-                .Include(uo => uo.DiscreteUtility)
-                    .ThenInclude(du => du!.ParentOptions)
-                .Include(uo => uo.DiscreteUtility)
-                    .ThenInclude(du => du!.ParentOutcomes)
-                .ToListAsync(cancellationToken);
-
-            var affectedUtils = affectedUtilParentOutcomes
-                .Select(uo => uo.DiscreteUtility)
-                .Where(du => du != null)
-                .Distinct()
-                .Cast<DiscreteUtility>()
-                .ToList();
-
-            DiscreteUtilities.RemoveRange(affectedUtils);
+            var utilities = await DiscreteUtilities.ToListAsync(cancellationToken);
+            DiscreteUtilities.RemoveRange(
+                utilities.Where(utility => utility.Data.ParentOutcomeIds.Any(deletedOutcomeIds.Contains)));
 
             var affectedRestrictionEntries = await RestrictionEntries
                 .Where(
@@ -281,45 +260,13 @@ public partial class AppDbContext : DbContext
                 .ToListAsync();
             StrategyOptions.RemoveRange(strategyOptionsToDelete);
 
-            // Load the parent option relationships and the discrete probabilities they reference
-            var affectedProbParentOptions = await DiscreteProbabilityParentOptions
-                .AsSplitQuery()
-                .Where(po => deletedOptionIds.Contains(po.ParentOptionId))
-                .Include(po => po.DiscreteProbability)
-                    .ThenInclude(dp => dp!.ParentOptions)
-                .Include(po => po.DiscreteProbability)
-                    .ThenInclude(dp => dp!.ParentOutcomes)
-                .ToListAsync(cancellationToken);
+            var probabilities = await DiscreteProbabilities.ToListAsync(cancellationToken);
+            DiscreteProbabilities.RemoveRange(
+                probabilities.Where(probability => probability.Data.ParentOptionIds.Any(deletedOptionIds.Contains)));
 
-            var affectedProbs = affectedProbParentOptions
-                .Select(po => po.DiscreteProbability)
-                .Where(dp => dp != null)
-                .Distinct()
-                .Cast<DiscreteProbability>()
-                .ToList();
-
-            DiscreteProbabilities.RemoveRange(affectedProbs);
-            DiscreteProbabilityParentOptions.RemoveRange(affectedProbParentOptions);
-
-            // Load the parent option relationships and the discrete utilities they reference
-            var affectedUtilParentOptions = await DiscreteUtilityParentOptions
-                .AsSplitQuery()
-                .Where(uo => deletedOptionIds.Contains(uo.ParentOptionId))
-                .Include(uo => uo.DiscreteUtility)
-                    .ThenInclude(du => du!.ParentOptions)
-                .Include(uo => uo.DiscreteUtility)
-                    .ThenInclude(du => du!.ParentOutcomes)
-                .ToListAsync(cancellationToken);
-
-            var affectedUtils = affectedUtilParentOptions
-                .Select(uo => uo.DiscreteUtility)
-                .Where(du => du != null)
-                .Distinct()
-                .Cast<DiscreteUtility>()
-                .ToList();
-
-            DiscreteUtilities.RemoveRange(affectedUtils);
-            DiscreteUtilityParentOptions.RemoveRange(affectedUtilParentOptions);
+            var utilities = await DiscreteUtilities.ToListAsync(cancellationToken);
+            DiscreteUtilities.RemoveRange(
+                utilities.Where(utility => utility.Data.ParentOptionIds.Any(deletedOptionIds.Contains)));
 
             var affectedRestrictionEntries = await RestrictionEntries
                 .Where(

@@ -92,12 +92,12 @@ public static class InfluenceDiagramDtoExtensions
         {
             if (!entry.IsChildUncertainty && entry.ParentStateId is not null && entry.ChildStateId is not null)
             {
-                // The child of the entry is an option, meaning it is a parent of the discrete utility, but the parent can be either an option or an outcome, 
+                // The child of the entry is an option, meaning it is a parent of the discrete utility, but the parent can be either an option or an outcome,
                 // Check which one it is and add it to the appropriate list of parent ids
                 var parentOutcomeIds = entry.IsParentUncertainty ? new List<Guid> { (Guid)entry.ParentStateId } : new List<Guid>();
                 var parentOptionIds = entry.IsParentUncertainty ? new List<Guid>{(Guid)entry.ChildStateId} : new List<Guid> { (Guid)entry.ChildStateId, (Guid)entry.ParentStateId };
                 // create a discrete utility for the restricted option given the parent state
-                var discreteUtility = new DiscreteUtilityDto
+                var discreteUtility = new DiscreteUtilityCellDto
                 {
                     ProjectId = influenceDiagramDto.projectId,
                     UtilityId = restrictionTableId,
@@ -105,13 +105,13 @@ public static class InfluenceDiagramDtoExtensions
                     ParentOutcomeIds = parentOutcomeIds,
                     ValueMetricId = DomainConstants.DefaultValueMetricId,
                     // using -1e100 instead of double.MinValue because the solver cannot handle extremely large negative values
-                    UtilityValue = entry.RestrictionValue == 0 ? -1e100 : 0 
+                    UtilityValue = entry.RestrictionValue == 0 ? -1e100 : 0
                 };
                 influenceDiagramDto.discreteUtilities.Add(discreteUtility);
             }
         }
     }
-    
+
     public static void ApplyRestrictions(this InfluenceDiagramDto influenceDiagramDto)
     {
         influenceDiagramDto.ValidateRestrictions();
@@ -125,7 +125,7 @@ public static class InfluenceDiagramDtoExtensions
     /// <summary>
     /// Validates the restrictions applied to the influence diagram.
     /// Throws an exception if any total restriction is violated.
-    /// 
+    ///
     /// Validation requirements:
     /// - Each total restriction must not have any grandchildren unconnected to the restricting issue.
     /// - No child of a totally restricted issue can be of type uncertainty.
@@ -139,7 +139,7 @@ public static class InfluenceDiagramDtoExtensions
                 .Any(row => row.All(entry => entry.RestrictionValue == 0)));
 
         // "feature flag" throw exception if in Production or Public environment should throw a not implemented exception if any total restrictions exist
-        if (tablesWithTotalRestrictions.Any() 
+        if (tablesWithTotalRestrictions.Any()
             && (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production" || Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Public")
         )
             throw new NotImplementedException("Total restrictions not supported yet.");
@@ -153,10 +153,10 @@ public static class InfluenceDiagramDtoExtensions
         {
             var restrictedEdge = influenceDiagramDto.edges.FirstOrDefault(edge => edge.Id == table.EdgeId)
                 ?? throw new InvalidOperationException($"Restriction table '{table.Id}' references an edge that is not in the influence diagram.");
-                
+
             var grandChildIssueIds = influenceDiagramDto.edges
                 .Where(
-                    edge => edge.TailIssueId == restrictedEdge.HeadIssueId 
+                    edge => edge.TailIssueId == restrictedEdge.HeadIssueId
                     && !utilityIssueIds.Contains(edge.HeadIssueId) // filter out utility issues as children we don't have to consider
                 )
                 .Select(edge => edge.HeadIssueId)
@@ -169,12 +169,12 @@ public static class InfluenceDiagramDtoExtensions
                 throw new InvalidOperationException(
                     $"Restriction table '{table.Id}' totally restricts an available row, but node '{restrictedEdge.HeadIssueId}' has a child of type uncertainty. This does not provide the nessessary information for total restriction. To address this try reversing the order of Uncertainties in the influence diagram if possible.");
             }
-            
+
             var unconnectedIssueIds = grandChildIssueIds
                 .Where(childIssueId => !influenceDiagramDto.edges.Any(edge =>
                     edge.TailIssueId == restrictedEdge.TailIssueId && edge.HeadIssueId == childIssueId))
                 .ToList();
-            
+
             // if there are any unconnected grandchildren, it indicates a missing bypass edge from the restricting issue to it's grandchildren, which violates the total restriction requirement
             if (unconnectedIssueIds.Count > 0)
             {
@@ -411,7 +411,7 @@ public static class InfluenceDiagramDtoExtensions
     private static void AddProbabilitiesFromAddedOutcome(this InfluenceDiagramDto influenceDiagramDto, Guid restrictionParentStateId, OutcomeOutgoingDto addedOutcome, UncertaintyOutgoingDto parent)
     {
         // this is an added outcome that must add corresponding probabilities for the new outcome in the parent uncertainty's probability table.
-        // for the existing rows when this outcome is added it's probability will be 0. 
+        // for the existing rows when this outcome is added it's probability will be 0.
         // then for new rows added the probability for this new outcome will be 1 for the N/A state and 0 for all other outcomes.
 
         var relevantDiscreteProbabilities = influenceDiagramDto.discreteProbabilities

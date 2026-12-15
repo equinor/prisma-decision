@@ -130,12 +130,6 @@ public class ProjectDuplicationService : IProjectDuplicationService
         if (issueDtos.Count > 0)
             await _issueService.CreateAsync(issueDtos, user);
 
-        if (discreteProbabilityDtos.Count > 0)
-            await _discreteProbabilityService.CreateAsync(discreteProbabilityDtos);
-
-        if (discreteUtilityDtos.Count > 0)
-            await _discreteUtilityService.CreateAsync(discreteUtilityDtos);
-
         var objectiveDtos = CreateObjectives(fullProject.objectives, newProjectId);
 
         if (objectiveDtos.Count > 0)
@@ -151,6 +145,12 @@ public class ProjectDuplicationService : IProjectDuplicationService
         var edgeDtos = CreateEdges(fullProject.Edges, newProjectId, mappings);
         if (edgeDtos.Count > 0)
             await _edgeService.CreateAsync(edgeDtos);
+
+        if (discreteProbabilityDtos.Count > 0)
+            await _discreteProbabilityService.CreateAsync(discreteProbabilityDtos, user, ct);
+
+        if (discreteUtilityDtos.Count > 0)
+            await _discreteUtilityService.CreateAsync(discreteUtilityDtos, user, ct);
 
         var restrictionTableDtos = CreateRestrictionTables(fullProject.RestrictionTables, rt => rt.RestrictionEntries, newProjectId, mappings);
         if (restrictionTableDtos.Count > 0)
@@ -253,12 +253,6 @@ public class ProjectDuplicationService : IProjectDuplicationService
         if (issueDtos.Count > 0)
             await _issueService.CreateAsync(issueDtos, user);
 
-        if (discreteProbabilityDtos.Count > 0)
-            await _discreteProbabilityService.CreateAsync(discreteProbabilityDtos);
-
-        if (discreteUtilityDtos.Count > 0)
-            await _discreteUtilityService.CreateAsync(discreteUtilityDtos);
-
         var objectiveDtos = CreateObjectives(dto.Objectives, newProjectId);
         if (objectiveDtos.Count > 0)
             await _objectiveService.CreateAsync(objectiveDtos, user);
@@ -272,6 +266,12 @@ public class ProjectDuplicationService : IProjectDuplicationService
         var edgeDtos = CreateEdges(dto.Edges, newProjectId, mappings);
         if (edgeDtos.Count > 0)
             await _edgeService.CreateAsync(edgeDtos);
+
+        if (discreteProbabilityDtos.Count > 0)
+            await _discreteProbabilityService.CreateAsync(discreteProbabilityDtos, user, ct);
+
+        if (discreteUtilityDtos.Count > 0)
+            await _discreteUtilityService.CreateAsync(discreteUtilityDtos, user, ct);
 
         var restrictionTableDtos = CreateRestrictionTables(dto.RestrictionTables, rt => rt.RestrictionEntries, newProjectId, mappings);
         if (restrictionTableDtos.Count > 0)
@@ -466,22 +466,29 @@ public class ProjectDuplicationService : IProjectDuplicationService
             })
             .ToList();
 
-        var mappedDiscreteProbabilities = (discreteProbabilities ?? [])
-            .Select(dp =>
+        var mappedDiscreteProbabilities = new Dictionary<(string Outcomes, string Options), DiscreteProbabilityDto>();
+        foreach (var probability in discreteProbabilities ?? [])
+        {
+            var (parentOutcomeIds, parentOptionIds) = MapParentIds(
+                probability.ParentOutcomeIds,
+                probability.ParentOptionIds,
+                mappings);
+            var key = CreateCoordinateKey(parentOutcomeIds, parentOptionIds);
+            if (!mappedDiscreteProbabilities.TryGetValue(key, out var mappedProbability))
             {
-                var (parentOutcomeIds, parentOptionIds) = MapParentIds(dp.ParentOutcomeIds, dp.ParentOptionIds, mappings);
-                return new DiscreteProbabilityDto
+                mappedProbability = new DiscreteProbabilityDto
                 {
-                    Id = Guid.NewGuid(),
                     UncertaintyId = mappedUncertaintyId,
-                    OutcomeId = mappings.Outcome.GetValueOrDefault(dp.OutcomeId, dp.OutcomeId),
                     ProjectId = newProjectId,
-                    Probability = dp.Probability,
                     ParentOutcomeIds = parentOutcomeIds,
                     ParentOptionIds = parentOptionIds
                 };
-            })
-            .ToList();
+                mappedDiscreteProbabilities.Add(key, mappedProbability);
+            }
+
+            foreach (var (outcomeId, value) in probability.Values)
+                mappedProbability.Values[GetMappedOrThrow(mappings.Outcome, outcomeId, "outcome")] = value;
+        }
 
         var uncertaintyDto = new UncertaintyIncomingDto
         {
@@ -492,7 +499,7 @@ public class ProjectDuplicationService : IProjectDuplicationService
             Outcomes = mappedOutcomes,
         };
 
-        return (uncertaintyDto, mappedDiscreteProbabilities);
+        return (uncertaintyDto, mappedDiscreteProbabilities.Values.ToList());
     }
 
     private static (UtilityIncomingDto? Utility, List<DiscreteUtilityDto> DiscreteUtilities) CreateUtility(
@@ -513,24 +520,31 @@ public class ProjectDuplicationService : IProjectDuplicationService
             ProjectId = newProjectId
         };
 
-        var mappedDiscreteUtilities = (discreteUtilities ?? [])
-            .Select(du =>
+        var mappedDiscreteUtilities = new Dictionary<(string Outcomes, string Options), DiscreteUtilityDto>();
+        foreach (var utility in discreteUtilities ?? [])
+        {
+            var (parentOutcomeIds, parentOptionIds) = MapParentIds(
+                utility.ParentOutcomeIds,
+                utility.ParentOptionIds,
+                mappings);
+            var key = CreateCoordinateKey(parentOutcomeIds, parentOptionIds);
+            if (!mappedDiscreteUtilities.TryGetValue(key, out var mappedUtility))
             {
-                var (parentOutcomeIds, parentOptionIds) = MapParentIds(du.ParentOutcomeIds, du.ParentOptionIds, mappings);
-                return new DiscreteUtilityDto
+                mappedUtility = new DiscreteUtilityDto
                 {
-                    Id = Guid.NewGuid(),
                     UtilityId = mappedUtilityId,
-                    UtilityValue = du.UtilityValue,
                     ParentOptionIds = parentOptionIds,
                     ParentOutcomeIds = parentOutcomeIds,
-                    ValueMetricId = du.ValueMetricId,
                     ProjectId = newProjectId
                 };
-            })
-            .ToList();
+                mappedDiscreteUtilities.Add(key, mappedUtility);
+            }
 
-        return (utilityDto, mappedDiscreteUtilities);
+            foreach (var (valueMetricId, value) in utility.Values)
+                mappedUtility.Values[valueMetricId] = value;
+        }
+
+        return (utilityDto, mappedDiscreteUtilities.Values.ToList());
     }
 
     private static List<ObjectiveIncomingDto> CreateObjectives<TObjective>(
@@ -784,6 +798,15 @@ public class ProjectDuplicationService : IProjectDuplicationService
             .ToList();
 
         return (mappedOutcomeIds, mappedOptionIds);
+    }
+
+    private static (string Outcomes, string Options) CreateCoordinateKey(
+        IEnumerable<Guid> parentOutcomeIds,
+        IEnumerable<Guid> parentOptionIds)
+    {
+        return (
+            string.Join(",", parentOutcomeIds.Order()),
+            string.Join(",", parentOptionIds.Order()));
     }
 
     private static Guid GetMappedOrThrow(Dictionary<Guid, Guid> map, Guid key, string mapName)

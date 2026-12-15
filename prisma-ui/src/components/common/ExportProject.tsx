@@ -12,8 +12,8 @@ import { useGetWhiteboardSheets } from '../../hooks/api/useGetWhiteboardSheets';
 import { useGetStakeholderMatrixes } from '../../hooks/api/useGetStakeholderMatrixes';
 import {
 	DiscretePolicy,
-	DiscreteProbability,
-	DiscreteUtility,
+	DiscreteProbabilityRow,
+	DiscreteUtilityRow,
 	Edge,
 	Issue,
 	Objective,
@@ -30,8 +30,8 @@ export const ExportProject = ({ project, showLabel }: DownloadProjectJsonButtonP
 	const { issues } = useGetIssues();
 	const { edges } = useGetEdges();
 	const { objectives } = useGetObjectives();
-	const { data: probabilityTables } = useGetProbabilityTables();
-	const { data: utilityTables } = useGetUtilityTables();
+	const { rows: probabilityRows } = useGetProbabilityTables();
+	const { rows: utilityRows } = useGetUtilityTables();
 	const { restrictionTables } = useGetRestrictionTables();
 	const { data: policyTable } = useGetPolicyTable();
 	const { nodes: whiteboardNodes } = useGetWhiteboardNodes();
@@ -48,13 +48,12 @@ export const ExportProject = ({ project, showLabel }: DownloadProjectJsonButtonP
 	const projectWhiteboardSheets = whiteboardSheets.filter(
 		sheet => sheet.project_id === project.id,
 	);
-	const projectIssueIds = new Set(projectIssues.map(issue => issue.id));
-	const projectDiscreteProbabilities: DiscreteProbability[] = probabilityTables
-		.filter(table => projectIssueIds.has(table.issue_id))
-		.flatMap(table => table.discrete_probabilities);
-	const projectDiscreteUtilities: DiscreteUtility[] = utilityTables
-		.filter(table => projectIssueIds.has(table.issue_id))
-		.flatMap(table => table.discrete_utilities);
+	const projectDiscreteProbabilities: DiscreteProbabilityRow[] = probabilityRows.filter(row =>
+		projectIssues.some(issue => issue.uncertainty?.id === row.uncertainty_id),
+	);
+	const projectDiscreteUtilities: DiscreteUtilityRow[] = utilityRows.filter(row =>
+		projectIssues.some(issue => issue.utility?.id === row.utility_id),
+	);
 	const projectRestrictionTables: RestrictionTable[] = restrictionTables.filter(
 		table => table.project_id === project.id,
 	);
@@ -67,8 +66,8 @@ export const ExportProject = ({ project, showLabel }: DownloadProjectJsonButtonP
 		objectives: Objective[];
 		issues: Issue[];
 		edges: Edge[];
-		discrete_probabilities: DiscreteProbability[];
-		discrete_utilities: DiscreteUtility[];
+		discrete_probabilities: DiscreteProbabilityRow[];
+		discrete_utilities: DiscreteUtilityRow[];
 		restriction_tables: RestrictionTable[];
 		policy_table: DiscretePolicy[];
 		strategies: Strategy[];

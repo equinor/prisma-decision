@@ -295,7 +295,7 @@ public static class EntitiesExtensions
         {
             var inncommingEntity = incomingEntities.Where(x => x.Id == entity.Id).FirstOrDefault();
             if (inncommingEntity == null) continue;
-            entity.Probability = inncommingEntity.Probability;
+            entity.Data = inncommingEntity.Data;
         }
     }
 
@@ -305,7 +305,7 @@ public static class EntitiesExtensions
         {
             var inncommingEntity = incomingEntities.Where(x => x.Id == entity.Id).FirstOrDefault();
             if (inncommingEntity == null) continue;
-            entity.Probability = inncommingEntity.Probability;
+            entity.Data = inncommingEntity.Data;
         }
     }
 
@@ -324,7 +324,7 @@ public static class EntitiesExtensions
         {
             var inncommingEntity = incomingEntities.Where(x => x.Id == entity.Id).FirstOrDefault();
             if (inncommingEntity == null) continue;
-            entity.UtilityValue = inncommingEntity.UtilityValue;
+            entity.Data = inncommingEntity.Data;
         }
     }
 
@@ -334,7 +334,7 @@ public static class EntitiesExtensions
         {
             var inncommingEntity = incomingEntities.Where(x => x.Id == entity.Id).FirstOrDefault();
             if (inncommingEntity == null) continue;
-            entity.UtilityValue = inncommingEntity.UtilityValue;
+            entity.Data = inncommingEntity.Data;
         }
     }
 

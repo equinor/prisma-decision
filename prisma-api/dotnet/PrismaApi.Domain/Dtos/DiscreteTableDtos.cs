@@ -6,6 +6,79 @@ namespace PrismaApi.Domain.Dtos;
 
 public class DiscreteProbabilityDto
 {
+    private Guid _legacyOutcomeId;
+    [JsonPropertyName("id")]
+    public Guid Id { get; set; } = Guid.NewGuid();
+    [JsonPropertyName("uncertainty_id")]
+    public Guid UncertaintyId { get; set; }
+    [JsonPropertyName("project_id")]
+    public required Guid ProjectId { get; set; }
+    [JsonPropertyName("parent_outcome_ids")]
+    public List<Guid> ParentOutcomeIds { get; set; } = new();
+    [JsonPropertyName("parent_option_ids")]
+    public List<Guid> ParentOptionIds { get; set; } = new();
+    [JsonPropertyName("values")]
+    public Dictionary<Guid, double> Values { get; set; } = new();
+    [JsonIgnore]
+    public Guid OutcomeId
+    {
+        get => Values.Keys.FirstOrDefault();
+        set => _legacyOutcomeId = value;
+    }
+    [JsonIgnore]
+    public double? Probability
+    {
+        get => Values.GetValueOrDefault(OutcomeId);
+        set
+        {
+            if (value is not null && _legacyOutcomeId != Guid.Empty)
+            {
+                Values[_legacyOutcomeId] = value.Value;
+            }
+        }
+    }
+}
+
+public class DiscreteUtilityDto
+{
+    private Guid _legacyValueMetricId;
+    [JsonPropertyName("id")]
+    public Guid Id { get; set; } = Guid.NewGuid();
+    [JsonPropertyName("utility_id")]
+    public Guid UtilityId { get; set; }
+    [JsonPropertyName("parent_outcome_ids")]
+    public List<Guid> ParentOutcomeIds { get; set; } = new();
+    [JsonPropertyName("parent_option_ids")]
+    public List<Guid> ParentOptionIds { get; set; } = new();
+    [JsonPropertyName("project_id")]
+    public required Guid ProjectId { get; set; }
+    [JsonPropertyName("values")]
+    public Dictionary<Guid, double> Values { get; set; } = new();
+    [JsonIgnore]
+    public Guid ValueMetricId
+    {
+        get => Values.Keys.FirstOrDefault();
+        set => _legacyValueMetricId = value;
+    }
+    [JsonIgnore]
+    public double? UtilityValue
+    {
+        get => Values.GetValueOrDefault(ValueMetricId);
+        set
+        {
+            if (value is not null)
+            {
+                Values[
+                    _legacyValueMetricId == Guid.Empty
+                        ? Constants.DomainConstants.DefaultValueMetricId
+                        : _legacyValueMetricId] = value.Value;
+            }
+        }
+    }
+}
+
+public class DiscreteProbabilityCellDto
+{
     [JsonPropertyName("id")]
     public Guid Id { get; set; } = Guid.NewGuid();
     [JsonPropertyName("outcome_id")]
@@ -13,34 +86,16 @@ public class DiscreteProbabilityDto
     [JsonPropertyName("uncertainty_id")]
     public Guid UncertaintyId { get; set; }
     [JsonPropertyName("project_id")]
-    public required Guid ProjectId { get; set; }
+    public Guid ProjectId { get; set; }
     [JsonPropertyName("probability")]
-    public double? Probability { get; set; }
+    public double Probability { get; set; }
     [JsonPropertyName("parent_outcome_ids")]
-    public List<Guid> ParentOutcomeIds { get; set; } = new();
-    //public List<DiscreteProbabilityParentOutcomeDto> ParentOutcomes { get; set; } = new();
+    public List<Guid> ParentOutcomeIds { get; set; } = [];
     [JsonPropertyName("parent_option_ids")]
-    public List<Guid> ParentOptionIds { get; set; } = new();
-    //public List<DiscreteProbabilityParentOptionDto> ParentOptions { get; set; } = new();
+    public List<Guid> ParentOptionIds { get; set; } = [];
 }
 
-public class DiscreteProbabilityParentOutcomeDto
-{
-    [JsonPropertyName("discrete_probability_id")]
-    public Guid DiscreteProbabilityId { get; set; }
-    [JsonPropertyName("parent_outcome_id")]
-    public Guid ParentOutcomeId { get; set; }
-}
-
-public class DiscreteProbabilityParentOptionDto
-{
-    [JsonPropertyName("discrete_probability_id")]
-    public Guid DiscreteProbabilityId { get; set; }
-    [JsonPropertyName("parent_option_id")]
-    public Guid ParentOptionId { get; set; }
-}
-
-public class DiscreteUtilityDto
+public class DiscreteUtilityCellDto
 {
     [JsonPropertyName("id")]
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -48,30 +103,12 @@ public class DiscreteUtilityDto
     public Guid ValueMetricId { get; set; }
     [JsonPropertyName("utility_id")]
     public Guid UtilityId { get; set; }
-    [JsonPropertyName("utility_value")]
-    public double? UtilityValue { get; set; }
-    [JsonPropertyName("parent_outcome_ids")]
-    public List<Guid> ParentOutcomeIds { get; set; } = new();
-    //public List<DiscreteUtilityParentOutcomeDto> ParentOutcomes { get; set; } = new();
-    [JsonPropertyName("parent_option_ids")]
-    public List<Guid> ParentOptionIds { get; set; } = new();
-    //public List<DiscreteUtilityParentOptionDto> ParentOptions { get; set; } = new();
     [JsonPropertyName("project_id")]
-    public required Guid ProjectId { get; set; }
-}
-
-public class DiscreteUtilityParentOutcomeDto
-{
-    [JsonPropertyName("discrete_utility_id")]
-    public Guid DiscreteUtilityId { get; set; }
-    [JsonPropertyName("parent_outcome_id")]
-    public Guid ParentOutcomeId { get; set; }
-}
-
-public class DiscreteUtilityParentOptionDto
-{
-    [JsonPropertyName("discrete_utility_id")]
-    public Guid DiscreteUtilityId { get; set; }
-    [JsonPropertyName("parent_option_id")]
-    public Guid ParentOptionId { get; set; }
+    public Guid ProjectId { get; set; }
+    [JsonPropertyName("utility_value")]
+    public double UtilityValue { get; set; }
+    [JsonPropertyName("parent_outcome_ids")]
+    public List<Guid> ParentOutcomeIds { get; set; } = [];
+    [JsonPropertyName("parent_option_ids")]
+    public List<Guid> ParentOptionIds { get; set; } = [];
 }

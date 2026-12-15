@@ -1,7 +1,7 @@
 import { Button } from '@equinor/eds-core-react';
 import { useBulkUpdateDiscreteProbabilities } from '../../../../hooks/api/useUpdateDiscreteProbabilities';
 import { isDevelopment } from '../../../../utils/getEnvironment';
-import { Issue } from '../../../../validators';
+import { DiscreteProbability, Issue } from '../../../../validators';
 import { useProbablityTable } from './useProbablityTable';
 
 const getRandomProbabilities = (count: number): number[] => {
@@ -17,8 +17,9 @@ export const RandomizeProbabilitiesButton = ({ issue }: { issue: Issue }) => {
 	const { childOutcomes, rows, restrictedCells } = useProbablityTable(issue);
 	const { mutate: updateProbabilities, isPending } = useBulkUpdateDiscreteProbabilities();
 	const randomizeProbabilities = () => {
-		const randomizedProbabilities = rows.flatMap(row => {
-			const availableProbabilities = row.values.filter(
+		const randomizedProbabilities = rows.map(row => {
+			const probabilities = row.values as DiscreteProbability[];
+			const availableProbabilities = probabilities.filter(
 				probability => !restrictedCells.includes(probability.id),
 			);
 			const randomValues = getRandomProbabilities(availableProbabilities.length);
@@ -29,10 +30,20 @@ export const RandomizeProbabilitiesButton = ({ issue }: { issue: Issue }) => {
 				]),
 			);
 
-			return row.values.map(probability => ({
-				...probability,
-				probability: randomValueById.get(probability.id) ?? 0,
-			}));
+			const first = probabilities[0];
+			return {
+				id: crypto.randomUUID(),
+				uncertainty_id: issue.uncertainty.id,
+				project_id: issue.project_id,
+				parent_option_ids: first?.parent_option_ids ?? [],
+				parent_outcome_ids: first?.parent_outcome_ids ?? [],
+				values: Object.fromEntries(
+					probabilities.map(probability => [
+						probability.outcome_id,
+						randomValueById.get(probability.id) ?? 0,
+					]),
+				),
+			};
 		});
 
 		updateProbabilities(randomizedProbabilities);

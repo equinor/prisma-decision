@@ -6,7 +6,7 @@ namespace PrismaDotnetApi.PrismaApi.Domain.Extensions;
 public static class DiscreteProbabilitiesExtensions
 {
     public static void AddProbabilitiesColumn(
-        this ICollection<DiscreteProbabilityDto> probabilities, 
+        this ICollection<DiscreteProbabilityCellDto> probabilities,
         Guid issueId,
         Guid addedOutcomeId)
     {
@@ -17,7 +17,7 @@ public static class DiscreteProbabilitiesExtensions
         foreach (var row in rows)
         {
             var template = row.First();
-            probabilities.Add(new DiscreteProbabilityDto
+            probabilities.Add(new DiscreteProbabilityCellDto
             {
                 Id = IdGenerationUtils.GetDeterministicIdProbability(issueId, addedOutcomeId, template.ParentOutcomeIds, template.ParentOptionIds),
                 ProjectId = template.ProjectId,
@@ -30,7 +30,7 @@ public static class DiscreteProbabilitiesExtensions
         }
     }
 
-    public static void SetProbabilitiesToOne(this ICollection<DiscreteProbabilityDto> probabilities, Guid parentStateId, Guid outcomeId)
+    public static void SetProbabilitiesToOne(this ICollection<DiscreteProbabilityCellDto> probabilities, Guid parentStateId, Guid outcomeId)
     {
         probabilities.ValidateProbabilities();
         var rows = probabilities.SeperateByRow();
@@ -51,13 +51,13 @@ public static class DiscreteProbabilitiesExtensions
                     }
                 }
             }
-        }   
+        }
     }
 
     public static void AddProbabilitiesRow(
-        this ICollection<DiscreteProbabilityDto> probabilities, 
+        this ICollection<DiscreteProbabilityCellDto> probabilities,
         Guid issueId,
-        Guid addedStateId, 
+        Guid addedStateId,
         List<Guid> siblingsOfAddedState)
     {
         probabilities.ValidateProbabilities();
@@ -71,7 +71,7 @@ public static class DiscreteProbabilitiesExtensions
         {
             foreach (var dp in row)
             {
-                var newDp = new DiscreteProbabilityDto
+                var newDp = new DiscreteProbabilityCellDto
                 {
                     ProjectId = dp.ProjectId,
                     UncertaintyId = dp.UncertaintyId,
@@ -95,7 +95,7 @@ public static class DiscreteProbabilitiesExtensions
 
     }
 
-    private static List<IGrouping<string, DiscreteProbabilityDto>> SeperateByRow(this ICollection<DiscreteProbabilityDto> probabilities)
+    private static List<IGrouping<string, DiscreteProbabilityCellDto>> SeperateByRow(this ICollection<DiscreteProbabilityCellDto> probabilities)
     {
         // a row shares all parent option ids and all parent outcome ids
         var rowsGrouping = probabilities.GroupBy(dp =>
@@ -105,7 +105,7 @@ public static class DiscreteProbabilitiesExtensions
         return rowsGrouping;
     }
 
-    private static void ValidateProbabilities(this ICollection<DiscreteProbabilityDto> probabilities)
+    private static void ValidateProbabilities(this ICollection<DiscreteProbabilityCellDto> probabilities)
     {
         if (probabilities.Count == 0)
         {
@@ -114,7 +114,7 @@ public static class DiscreteProbabilitiesExtensions
         probabilities.ValidateAllProbabilitiesBelongToSameUncertainty();
     }
 
-    private static void ValidateAllProbabilitiesBelongToSameUncertainty(this ICollection<DiscreteProbabilityDto> probabilities)
+    private static void ValidateAllProbabilitiesBelongToSameUncertainty(this ICollection<DiscreteProbabilityCellDto> probabilities)
     {
         var firstUncertaintyId = probabilities.First().UncertaintyId;
         if (probabilities.Any(p => p.UncertaintyId != firstUncertaintyId))
@@ -123,14 +123,14 @@ public static class DiscreteProbabilitiesExtensions
         }
     }
 
-    public static void NormalizeProbabilities(this ICollection<DiscreteProbabilityDto> probabilities)
+    public static void NormalizeProbabilities(this ICollection<DiscreteProbabilityCellDto> probabilities)
     {
         var probabilityRows = probabilities.SeperateByRow();
         foreach (var row in probabilityRows)
         {
             int precision = 2;
             var totalProbability = row.Sum(x => x.Probability);
-            if (totalProbability is null || Math.Round(totalProbability.Value, precision) == 0 || Math.Round(totalProbability.Value, precision) == 1) continue; // no need to normalize 
+            if (Math.Round(totalProbability, precision) == 0 || Math.Round(totalProbability, precision) == 1) continue;
 
             // normalize the probabilities for this row, but leave out any probabilities that are already 0
             // since they are restricted and should not be normalized
@@ -144,7 +144,7 @@ public static class DiscreteProbabilitiesExtensions
     }
 
     public static void AddProbabilityParent(
-        this ICollection<DiscreteProbabilityDto> probabilities,
+        this ICollection<DiscreteProbabilityCellDto> probabilities,
         Guid issueId,
         ICollection<Guid> addedParentStateIds,
         bool parentIsUncertainty
@@ -154,13 +154,13 @@ public static class DiscreteProbabilitiesExtensions
         // The expanded rows replace the original row because every valid row must reference a state of the new parent.
 
         var probabilityRows = probabilities.SeperateByRow();
-        var newProbabilities = new List<DiscreteProbabilityDto>();
+        var newProbabilities = new List<DiscreteProbabilityCellDto>();
 
         foreach (var row in probabilityRows)
         {
             foreach (var addedParentStateId in addedParentStateIds)
             {
-                var newRow = row.Select(p => new DiscreteProbabilityDto
+                var newRow = row.Select(p => new DiscreteProbabilityCellDto
                 {
                     ProjectId = p.ProjectId,
                     Probability = p.Probability,

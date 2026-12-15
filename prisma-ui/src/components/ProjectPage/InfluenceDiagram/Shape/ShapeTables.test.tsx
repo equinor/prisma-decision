@@ -64,6 +64,12 @@ beforeEach(() => {
 				utility => updates.find(update => update.id === utility.id) ?? utility,
 			);
 		}
+		if (config.method === 'delete' && config.url === '/discrete_probabilities') {
+			fixture.probabilities = [];
+		}
+		if (config.method === 'delete' && config.url === '/discrete_utilities') {
+			utilities = [];
+		}
 		const response = await transport(config);
 		if (config.url === '/discrete_utilities') response.data = structuredClone(utilities);
 		if (config.url?.endsWith('/policy_table')) {
@@ -81,8 +87,7 @@ beforeEach(() => {
 	apiClient.defaults.adapter = tableTransport;
 });
 
-test('Probability tables retain blur saving, row validation, and the same saved values in Card view', async () => {
-	const savedProbability = { ...fixture.probabilities[0], probability: 0.6 };
+test('Probability rows remain local drafts until the complete row is valid', async () => {
 	const user = userEvent.setup();
 	renderInfluenceDiagram(queryClient, fixture.project);
 	const uncertainty = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
@@ -94,24 +99,20 @@ test('Probability tables retain blur saving, row validation, and the same saved 
 	await user.clear(value);
 	await user.type(value, '0.6');
 	await user.click(within(table).getByRole('heading', { name: 'Oil price Probability Table' }));
-	await waitFor(() =>
-		expect(fixture.requests).toContainEqual({
-			method: 'put',
-			url: '/discrete_probabilities',
-			data: [savedProbability],
-		}),
-	);
 	expect(await within(table).findByRole('cell', { name: '∑≠1' })).toBeVisible();
+	expect(fixture.requests).not.toContainEqual(
+		expect.objectContaining({ method: 'put', url: '/discrete_probabilities' }),
+	);
 	await user.keyboard('{Escape}');
 	await user.click(screen.getByRole('radio', { name: 'Card view' }));
 	const card = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
 	within(card).getByRole('button', { name: 'Issue actions' }).focus();
 	await user.keyboard('{Enter}');
 	await user.click(await screen.findByRole('menuitem', { name: 'Probabilities' }));
-	expect(await within(card).findByRole('spinbutton')).toHaveValue(0.6);
+	expect(await within(card).findByRole('spinbutton')).toHaveValue(1);
 });
 
-test('Escape does not close an inline Probability table; its close button preserves the saved edit', async () => {
+test('Escape does not close an inline Probability table; closing discards an invalid draft', async () => {
 	const user = userEvent.setup();
 	renderInfluenceDiagram(queryClient, fixture.project);
 	const uncertainty = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
@@ -132,16 +133,12 @@ test('Escape does not close an inline Probability table; its close button preser
 	await user.click(within(table).getByRole('button', { name: '' }));
 	expect(within(table).queryByRole('spinbutton')).toBeNull();
 	expect(trigger).toHaveAttribute('aria-expanded', 'false');
-	await waitFor(() =>
-		expect(fixture.requests).toContainEqual({
-			method: 'put',
-			url: '/discrete_probabilities',
-			data: [{ ...fixture.probabilities[0], probability: 0.6 }],
-		}),
+	expect(fixture.requests).not.toContainEqual(
+		expect.objectContaining({ method: 'put', url: '/discrete_probabilities' }),
 	);
 	await user.click(trigger);
-	expect(await within(table).findByRole('spinbutton')).toHaveValue(0.6);
-	expect(within(table).getByRole('cell', { name: '∑≠1' })).toBeVisible();
+	expect(await within(table).findByRole('spinbutton')).toHaveValue(1);
+	expect(within(table).getByRole('cell', { name: '∑=1' })).toBeVisible();
 });
 
 afterEach(() => {
@@ -192,7 +189,14 @@ test.each([0, 1])(
 );
 
 test('an eligible Utility table retains its parent rows, blur saving, and Reset all', async () => {
-	const savedUtility = { ...utilities[0], utility_value: 90 };
+	const savedUtility = {
+		id: utilities[0].id,
+		utility_id: utilities[0].utility_id,
+		project_id: utilities[0].project_id,
+		parent_option_ids: utilities[0].parent_option_ids,
+		parent_outcome_ids: utilities[0].parent_outcome_ids,
+		values: { '288e0811-7ab6-5d24-b80c-9fa925b848a6': 90 },
+	};
 	const user = userEvent.setup();
 	renderInfluenceDiagram(queryClient, fixture.project);
 	const utility = await screen.findByTestId(`rf__node-${fixture.issues[2].node.id}`);
@@ -217,16 +221,16 @@ test('an eligible Utility table retains its parent rows, blur saving, and Reset 
 	await user.click(within(table).getByRole('button', { name: 'Reset all' }));
 	await waitFor(() =>
 		expect(fixture.requests).toContainEqual({
-			method: 'put',
+			method: 'delete',
 			url: '/discrete_utilities',
-			data: [{ ...savedUtility, utility_value: 0 }],
+			data: undefined,
 		}),
 	);
 	await waitFor(() => expect(within(table).getByRole('spinbutton')).toHaveValue(0));
 	expect(within(table).getByRole('button', { name: 'Reset all' })).toBeDisabled();
 });
 
-test('Probability Reset all keeps the existing bulk-saving behavior', async () => {
+test('Probability Reset all removes persisted sparse rows', async () => {
 	const user = userEvent.setup();
 	renderInfluenceDiagram(queryClient, fixture.project);
 	const uncertainty = await screen.findByTestId(`rf__node-${fixture.issues[1].node.id}`);
@@ -235,9 +239,9 @@ test('Probability Reset all keeps the existing bulk-saving behavior', async () =
 	await user.click(within(table).getByRole('button', { name: 'Reset all' }));
 	await waitFor(() =>
 		expect(fixture.requests).toContainEqual({
-			method: 'put',
+			method: 'delete',
 			url: '/discrete_probabilities',
-			data: [expect.objectContaining({ id: fixture.probabilities[0].id, probability: 0 })],
+			data: undefined,
 		}),
 	);
 	await waitFor(() => expect(within(table).getByRole('spinbutton')).toHaveValue(0));
@@ -245,11 +249,10 @@ test('Probability Reset all keeps the existing bulk-saving behavior', async () =
 });
 
 test.each([
-	['Uncertainty: Oil price', 'Probability table', '/discrete_probabilities', 'probabilities', 1],
 	['Utility: NPV', 'Utility table', '/discrete_utilities', 'utilities', 85],
 ] as const)(
 	'a failed %s table save reports the existing error and does not persist the edited value',
-	async (nodeName, triggerName, endpoint, errorName, originalValue) => {
+	async (_nodeName, triggerName, endpoint, errorName, originalValue) => {
 		apiClient.defaults.adapter = async config => {
 			if (config.method === 'put' && config.url === endpoint) {
 				fixture.requests.push({
@@ -263,9 +266,7 @@ test.each([
 		};
 		const user = userEvent.setup();
 		renderInfluenceDiagram(queryClient, fixture.project);
-		const node = await screen.findByTestId(
-			`rf__node-${fixture.issues[nodeName === 'Uncertainty: Oil price' ? 1 : 2].node.id}`,
-		);
+		const node = await screen.findByTestId(`rf__node-${fixture.issues[2].node.id}`);
 		const trigger = within(node).getByRole('button', { name: triggerName });
 		await user.click(trigger);
 		const table = node;

@@ -1,19 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api';
-import { DiscreteProbability } from '../../validators';
+import { DiscreteProbabilityRow } from '../../validators';
 import { showErrorToast } from '../../components/ShowToast';
 
 export const useUpdateDiscreteProbabilities = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: async (prob: DiscreteProbability) => {
+		mutationFn: async (prob: DiscreteProbabilityRow) => {
 			const res = await apiClient.put('/discrete_probabilities', [prob]);
 			return res.data[0];
 		},
 		onMutate: async newProb => {
 			await queryClient.cancelQueries({ queryKey: ['discreteProbabilities'] });
-			const previousProbs = queryClient.getQueryData<DiscreteProbability[]>([
+			const previousProbs = queryClient.getQueryData<DiscreteProbabilityRow[]>([
 				'discreteProbabilities',
 			]);
 			if (previousProbs) {
@@ -42,14 +42,14 @@ export const useBulkUpdateDiscreteProbabilities = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: async (probabilities: DiscreteProbability[]) => {
+		mutationFn: async (probabilities: DiscreteProbabilityRow[]) => {
 			const res = await apiClient.put('/discrete_probabilities', probabilities);
 			return res.data;
 		},
 
 		onMutate: async newProbs => {
 			await queryClient.cancelQueries({ queryKey: ['discreteProbabilities'] });
-			const previousProbs = queryClient.getQueryData<DiscreteProbability[]>([
+			const previousProbs = queryClient.getQueryData<DiscreteProbabilityRow[]>([
 				'discreteProbabilities',
 			]);
 			if (previousProbs) {
@@ -71,6 +71,19 @@ export const useBulkUpdateDiscreteProbabilities = () => {
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['decisionTree'] });
+			queryClient.invalidateQueries({ queryKey: ['probabilityTables'] });
+			queryClient.invalidateQueries({ queryKey: ['solution'] });
+		},
+	});
+};
+
+export const useDeleteDiscreteProbabilities = () => {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (ids: string[]) =>
+			apiClient.delete('/discrete_probabilities', { params: { ids } }),
+		onError: () => showErrorToast('Failed to reset probabilities'),
+		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['probabilityTables'] });
 			queryClient.invalidateQueries({ queryKey: ['solution'] });
 		},
