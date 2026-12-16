@@ -11,7 +11,7 @@ namespace PrismaApi.Api.Plugins
         public void Configure(WebApplicationBuilderPluginOptions options)
         {
             var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
-                ?? "Production";
+                ?? options.Builder.Environment.EnvironmentName;
 
             if (environmentName.Equals("Local", StringComparison.OrdinalIgnoreCase))
                 options.Builder.Configuration.AddUserSecrets<Program>();
