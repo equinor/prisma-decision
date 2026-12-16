@@ -1,4 +1,5 @@
-import { Button, Icon, Tooltip } from '@equinor/eds-core-react';
+import { Button, Icon } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { download } from '@equinor/eds-icons';
 import { useGetEdges } from '../../hooks/api/useGetEdges';
 import { useGetIssues } from '../../hooks/api/useGetIssues';

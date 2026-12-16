@@ -1,5 +1,5 @@
-import { Icon, Tooltip } from '@equinor/eds-core-react';
-import { Switch } from '@equinor/eds-core-react/next';
+import { Icon } from '@equinor/eds-core-react';
+import { Switch, Tooltip } from '@equinor/eds-core-react/next';
 import { warning_outlined } from '@equinor/eds-icons';
 import { RestrictionEntry } from '../../../../validators';
 import { ConditionalTable } from '../ConditionalTable/ConditionalTable';
@@ -32,19 +32,25 @@ export const RestrictionToggleCell = ({
 				}}
 			/>
 			{violation && (
-				<Tooltip title={violation.message} placement='top'>
-					<span
-						role='img'
-						aria-label={
-							violation.blocksToggle
-								? 'Restriction not allowed'
-								: 'Invalid restriction'
-						}
-						className='nopan nodrag absolute top-0.5 right-0.5 flex cursor-help'
-					>
-						<Icon data={warning_outlined} size={16} className='fill-warning-resting' />
-					</span>
-				</Tooltip>
+				<div className='absolute top-0.5 right-0.5 flex'>
+					<Tooltip title={violation.message} placement='top'>
+						<span
+							role='img'
+							aria-label={
+								violation.blocksToggle
+									? 'Restriction not allowed'
+									: 'Invalid restriction'
+							}
+							className='nopan nodrag flex cursor-help'
+						>
+							<Icon
+								data={warning_outlined}
+								size={16}
+								className='fill-warning-resting'
+							/>
+						</span>
+					</Tooltip>
+				</div>
 			)}
 		</ConditionalTable.ValueCell>
 	);

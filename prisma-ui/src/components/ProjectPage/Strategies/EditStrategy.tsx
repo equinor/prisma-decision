@@ -1,12 +1,5 @@
-import {
-	Button,
-	CircularProgress,
-	Dialog,
-	DialogContent,
-	Icon,
-	Tooltip,
-} from '@equinor/eds-core-react';
-import { TextArea, TextField } from '@equinor/eds-core-react/next';
+import { Button, CircularProgress, Dialog, DialogContent, Icon } from '@equinor/eds-core-react';
+import { TextArea, TextField, Tooltip } from '@equinor/eds-core-react/next';
 import { close, edit } from '@equinor/eds-icons';
 import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';

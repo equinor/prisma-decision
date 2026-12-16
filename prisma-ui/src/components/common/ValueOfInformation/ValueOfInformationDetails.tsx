@@ -1,5 +1,4 @@
-import { Tooltip } from '@equinor/eds-core-react';
-import { Button, Icon } from '@equinor/eds-core-react/next';
+import { Button, Icon, Tooltip } from '@equinor/eds-core-react/next';
 import { help_outline, thumb_pin } from '@equinor/eds-icons';
 import { useGetValueOfPerfectInformation } from '../../../hooks/api/useGetValueOfPerfectInformation';
 import { usePinnedValueOfInformation } from '../../../hooks/usePinnedValueOfInformation';
