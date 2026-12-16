@@ -1,18 +1,24 @@
 import { Node } from '@xyflow/react';
 import { useSetAtom } from 'jotai';
 import { expandedDecisionTreeNodes, isSameDecisionPath } from '../../../hooks/useExpandedTreeNodes';
-import { ToolbarButton } from '../../common/DraggableToolbar/Toolbar';
-import { useSelectedProject } from '../ProjectContext';
+import { useSelectedProject } from '../../ProjectPage/ProjectContext';
+import { ToolbarButton, ToolbarGroup } from '../DraggableToolbar/Toolbar';
 
 type ExpandNodeData = {
 	statePath?: string[];
 	expandPathSegment?: string;
 };
 
-export const ExpandAllDecisionTreeNodes = ({ nodes }: { nodes: Node[] }) => {
+export const TreeExpansionControls = ({
+	nodes,
+	treeType,
+}: {
+	nodes: Node[];
+	treeType: 'decision' | 'solution';
+}) => {
 	const project = useSelectedProject();
 	const setExpandedPaths = useSetAtom(
-		expandedDecisionTreeNodes({ projectId: project.id, treeType: 'decision' }),
+		expandedDecisionTreeNodes({ projectId: project.id, treeType }),
 	);
 
 	const expandablePaths = nodes.flatMap(node => {
@@ -24,7 +30,7 @@ export const ExpandAllDecisionTreeNodes = ({ nodes }: { nodes: Node[] }) => {
 		return [[...statePath, expandPathSegment]];
 	});
 
-	const expandAll = () => {
+	const expandNext = () => {
 		setExpandedPaths(currentPaths => [
 			...currentPaths,
 			...expandablePaths.filter(
@@ -34,8 +40,11 @@ export const ExpandAllDecisionTreeNodes = ({ nodes }: { nodes: Node[] }) => {
 	};
 
 	return (
-		<ToolbarButton onClick={expandAll} disabled={expandablePaths.length === 0}>
-			Expand All
-		</ToolbarButton>
+		<ToolbarGroup aria-label='Tree expansion controls'>
+			<ToolbarButton onClick={expandNext} disabled={expandablePaths.length === 0}>
+				Expand Next
+			</ToolbarButton>
+			<ToolbarButton onClick={() => setExpandedPaths([])}>Collapse All</ToolbarButton>
+		</ToolbarGroup>
 	);
 };
