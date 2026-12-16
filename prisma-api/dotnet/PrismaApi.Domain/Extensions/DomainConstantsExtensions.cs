@@ -9,18 +9,16 @@ public static class ProjectRoleTypeExtensions
 }
 public static class ObjectiveTypeExtensions
 {
-    private static readonly string[] Levels =
-    [
-        ObjectiveType.Strategic.ToString(),
-        ObjectiveType.Fundamental.ToString(),
-        ObjectiveType.Mean.ToString(),
-    ];
+    private static readonly Dictionary<string, int> Levels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [nameof(ObjectiveType.Mean)] = 0,
+        [nameof(ObjectiveType.Fundamental)] = 1,
+        [nameof(ObjectiveType.Strategic)] = 2,
+    };
 
     /// <summary>An objective can only be supported by objectives on the level directly below it.</summary>
-    public static bool CanBeSupportedBy(this string parentType, string childType)
-    {
-        var parentLevel = Array.FindIndex(Levels, level => string.Equals(level, parentType, StringComparison.OrdinalIgnoreCase));
-        var childLevel = Array.FindIndex(Levels, level => string.Equals(level, childType, StringComparison.OrdinalIgnoreCase));
-        return parentLevel >= 0 && childLevel == parentLevel + 1;
-    }
+    public static bool CanBeSupportedBy(this string parentType, string childType) =>
+        Levels.TryGetValue(parentType, out var parentLevel) &&
+        Levels.TryGetValue(childType, out var childLevel) &&
+        parentLevel == childLevel + 1;
 }
