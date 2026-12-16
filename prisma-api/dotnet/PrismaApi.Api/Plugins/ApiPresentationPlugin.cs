@@ -41,26 +41,16 @@ namespace PrismaApi.Api.Plugins
             var app = options.WebApplication;
             var isResearchInstance = app.Environment.EnvironmentName.Equals("Research", StringComparison.OrdinalIgnoreCase);
             var isPublicInstance = app.Environment.EnvironmentName.Equals("Public", StringComparison.OrdinalIgnoreCase);
-            var configureMiddleware = NotRunningIntegrationTests &&
-                (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Local") || isResearchInstance);
-            if (configureMiddleware)
+            app.UseHttpsRedirection();
+            app.UseCors(CorsPolicy.AllowOriginsPolicy);
+            app.UseRateLimiter();
+
+            if (!isPublicInstance && !isResearchInstance)
             {
-                app.UseHttpsRedirection();
-                // CORS must wrap middleware that can short-circuit requests.
-                app.UseCors(CorsPolicy.AllowOriginsPolicy);
-
-                app.UseRateLimiter();
-
-                if (!isPublicInstance && !isResearchInstance)
-                {
-                    app.UseAuthorization();
-                }
+                app.UseAuthorization();
             }
+            app.MapControllers();
 
-            if (configureMiddleware || !NotRunningIntegrationTests)
-            {
-                app.MapControllers();
-            }
         }
     }
 }
