@@ -32,7 +32,7 @@ export const SegmentedSelector = <Value extends string>({
 				>
 					{label}
 				</legend>
-				<div className='relative flex flex-wrap rounded-sm bg-(--eds-color-bg-input) after:pointer-events-none after:absolute after:inset-0 after:rounded-sm after:border after:border-(--eds-color-border-subtle) [&>.eds-tooltip-anchor]:min-w-max [&>.eds-tooltip-anchor]:flex-1'>
+				<div className='relative flex flex-wrap rounded-sm bg-(--eds-color-bg-input) after:pointer-events-none after:absolute after:inset-0 after:rounded-sm after:border after:border-(--eds-color-border-subtle) [&>.eds-tooltip-anchor]:flex [&>.eds-tooltip-anchor]:min-w-max [&>.eds-tooltip-anchor]:flex-1'>
 					{options.map(option => (
 						<Tooltip key={option.value} title={option.tooltip}>
 							<Radio
