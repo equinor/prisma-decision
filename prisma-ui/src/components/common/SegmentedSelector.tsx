@@ -1,7 +1,6 @@
 import { Radio, RadioGroup, RadioProvider } from '@ariakit/react';
-import { Radio as EdsRadio, Tooltip } from '@equinor/eds-core-react/next';
+import { Button, Tooltip } from '@equinor/eds-core-react/next';
 import { ChangeEventHandler, FocusEventHandler, ReactNode, Ref, useId } from 'react';
-import { cn } from '../../utils/cn';
 
 export const SegmentedSelector = <Value extends string>({
 	label,
@@ -13,6 +12,7 @@ export const SegmentedSelector = <Value extends string>({
 	ref,
 	description,
 	compact = false,
+	iconOnly = false,
 }: SegmentedSelectorProps<Value>) => {
 	const descriptionId = useId();
 
@@ -23,27 +23,32 @@ export const SegmentedSelector = <Value extends string>({
 				className='w-full min-w-0'
 				aria-describedby={description ? descriptionId : undefined}
 			>
-				<legend className={compact ? 'sr-only' : 'text-text-secondary mb-1 text-sm'}>
+				<legend
+					className={
+						compact
+							? 'sr-only'
+							: 'mb-2 pt-0.5 font-(family-name:--eds-font-family-ui) text-sm font-normal text-(--eds-color-text-strong) tabular-nums [text-box:trim-both_cap_alphabetic]'
+					}
+				>
 					{label}
 				</legend>
-				<div
-					className={cn(
-						'flex gap-0.5 rounded-sm max-[480px]:flex-wrap [&>.eds-tooltip-anchor]:min-w-max [&>.eds-tooltip-anchor]:flex-1 max-[480px]:[&>.eds-tooltip-anchor]:basis-[calc(100%/3-2px)] [&>.eds-tooltip-anchor>.eds-radio]:w-full',
-						!compact && 'border-background-medium border',
-					)}
-				>
+				<div className='relative flex flex-wrap rounded-sm bg-(--eds-color-bg-input) after:pointer-events-none after:absolute after:inset-0 after:rounded-sm after:border after:border-(--eds-color-border-subtle) [&>.eds-tooltip-anchor]:min-w-max [&>.eds-tooltip-anchor]:flex-1'>
 					{options.map(option => (
 						<Tooltip key={option.value} title={option.tooltip}>
 							<Radio
-								render={<EdsRadio label={option.label} />}
-								className='has-[input:focus-visible]:outline-primary-resting relative min-w-max flex-1 gap-0!
-								rounded-[3px]! p-0! text-(--eds-color-text-accent-subtle)! has-[input:checked]:bg-(--eds-color-bg-accent-fill-muted-hover)!
-								has-[input:disabled]:opacity-50 has-[input:focus-visible]:z-1 has-[input:focus-visible]:outline-2
-								has-[input:focus-visible]:outline-offset-2 max-[480px]:basis-[calc(100%/3-2px)]
-								[&:has(input:disabled)>label]:cursor-default! [&>.icon-wrapper]:hidden! [&>label]:m-0!
-								[&>label]:flex! [&>label]:min-h-9! [&>label]:w-full! [&>label]:cursor-pointer!
-								[&>label]:items-center! [&>label]:justify-center! [&>label]:gap-1! [&>label]:p-1! [&>label]:text-sm!
-								[&>label]:text-inherit! max-[480px]:[&>label]:gap-0.5! max-[480px]:[&>label]:text-xs!'
+								render={props => (
+									<Button
+										asChild
+										variant='ghost'
+										icon={iconOnly}
+										className='has-focus-visible:outline-primary-resting relative min-h-9 min-w-max flex-1 has-checked:bg-(--eds-color-bg-accent-fill-muted-default) has-focus-visible:z-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-default has-disabled:opacity-50'
+									>
+										<label>
+											<input {...props} className='sr-only' />
+											{option.label}
+										</label>
+									</Button>
+								)}
 								name={name}
 								value={option.value}
 								checked={value === option.value}
@@ -55,7 +60,10 @@ export const SegmentedSelector = <Value extends string>({
 					))}
 				</div>
 				{description && (
-					<p id={descriptionId} className='text-text-tertiary mt-1 text-xs'>
+					<p
+						id={descriptionId}
+						className='text-text-tertiary mt-1 text-xs font-medium tracking-[0.2px]'
+					>
 						{description}
 					</p>
 				)}
@@ -74,4 +82,5 @@ type SegmentedSelectorProps<Value extends string> = {
 	ref?: Ref<HTMLInputElement>;
 	description?: string;
 	compact?: boolean;
+	iconOnly?: boolean;
 };
