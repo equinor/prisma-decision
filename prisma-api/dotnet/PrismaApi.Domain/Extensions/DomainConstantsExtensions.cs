@@ -9,7 +9,7 @@ public static class ProjectRoleTypeExtensions
 }
 public static class ObjectiveTypeExtensions
 {
-    private static readonly Dictionary<string, int> Levels = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, int> Levels = new()
     {
         [nameof(ObjectiveType.Mean)] = 0,
         [nameof(ObjectiveType.Fundamental)] = 1,
