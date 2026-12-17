@@ -169,7 +169,8 @@ input[type='color']::-webkit-color-swatch {
 	z-index: 1002;
 }
 
-[role='tooltip'] {
+/* EDS Next pairs its tooltip text and background for each colour scheme. */
+[role='tooltip']:not(.eds-tooltip) {
 	color: rgb(255, 255, 255) !important;
 }
 

@@ -1,16 +1,17 @@
 import { Edge as FlowEdge } from '@xyflow/react';
-import ELK, { ElkExtendedEdge, ElkNode, LayoutOptions } from 'elkjs/lib/elk.bundled.js';
+import ELK, { ElkExtendedEdge, ElkNode, ElkPort, LayoutOptions } from 'elkjs/lib/elk.bundled.js';
 import { ReactFlowInfluenceNode } from '../types';
 import { buildRoundedPolylinePath } from './buildRoundedPolylinePath';
 import { InfluenceEdgeData, InfluenceEdgePoint } from './convertToInfluenceEdges';
 import { getEdgeLabelPosition } from './getEdgeLabelPosition';
+import { createUtilityRouter } from './routeAroundStateUtilities';
 
 const elk = new ELK();
 
 const defaultNodeWidth = 350;
 const defaultNodeHeight = 140;
 
-const getInfluenceEdgeRoute = (edge: ElkExtendedEdge) => {
+const getInfluenceEdgePoints = (edge: ElkExtendedEdge) => {
 	const section = edge.sections?.[0];
 	if (!section) return;
 
@@ -19,16 +20,7 @@ const getInfluenceEdgeRoute = (edge: ElkExtendedEdge) => {
 	);
 
 	if (points.length < 2) return;
-	const pathPoints = points.map(point => [point.x, point.y] as InfluenceEdgePoint);
-	const { labelX, labelY } = getEdgeLabelPosition(pathPoints);
-
-	const path = buildRoundedPolylinePath(pathPoints);
-	return {
-		path,
-		points: pathPoints,
-		labelX,
-		labelY,
-	};
+	return points.map<InfluenceEdgePoint>(point => [point.x, point.y]);
 };
 
 export const getInfluenceDiagramLayout = async (
@@ -42,9 +34,26 @@ export const getInfluenceDiagramLayout = async (
 	const width = (node: ReactFlowInfluenceNode) => node.measured?.width ?? defaultNodeWidth;
 	const height = (node: ReactFlowInfluenceNode) => node.measured?.height ?? defaultNodeHeight;
 	const utilityGap = 48;
-	const utilityClearance = stateUtilityNodes.length
-		? Math.max(...stateUtilityNodes.map(height)) + utilityGap + 40
-		: 0;
+	const utilityByParent = new Map(
+		stateUtilityNodes.map(node => [node.data.stateUtilityParentId, node]),
+	);
+	const algorithm = layoutOptions['elk.algorithm'] ?? 'layered';
+	const layered = algorithm === 'layered';
+	const tree = algorithm === 'mrtree';
+	const direction = layoutOptions['elk.direction'] ?? 'RIGHT';
+	// Tree routes from the original node bounds and needs space for the overhang.
+	const utilityClearance = tree
+		? 40 +
+			Math.max(
+				0,
+				...modelNodes.map(node => {
+					const utility = utilityByParent.get(node.id);
+					return utility
+						? Math.max(height(utility) + utilityGap, width(utility) - width(node))
+						: 0;
+				}),
+			)
+		: 40;
 	if (nodes.length < 2) {
 		return {
 			positionedNodes: nodes,
@@ -52,6 +61,40 @@ export const getInfluenceDiagramLayout = async (
 		};
 	}
 
+	// Give ELK the full footprint, but keep each model arc on the parent shape.
+	const children = modelNodes.map((node): ElkNode => {
+		const utility = utilityByParent.get(node.id);
+		const w = width(node);
+		const h = height(node);
+		if (!utility || tree) return { id: node.id, width: w, height: h };
+		const span = Math.max(w, width(utility));
+		const group = { id: node.id, width: span, height: h + utilityGap + height(utility) };
+		if (!layered) return group;
+		const ports = (outgoing: boolean): ElkPort[] => {
+			const north = direction === (outgoing ? 'UP' : 'DOWN');
+			const east = outgoing !== (direction === 'LEFT');
+			return modelEdges
+				.filter(edge => (outgoing ? edge.source : edge.target) === node.id)
+				.map((edge, index, edges) => {
+					const fraction = (index + 1) / (edges.length + 1);
+					return {
+						id: `${edge.id}:${outgoing ? 'out' : 'in'}`,
+						width: 0,
+						height: 0,
+						x: north ? (span - w) / 2 + w * fraction : east ? span : 0,
+						y: north ? 0 : h * fraction,
+						layoutOptions: {
+							'elk.port.side': north ? 'NORTH' : east ? 'EAST' : 'WEST',
+						},
+					};
+				});
+		};
+		return {
+			...group,
+			layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
+			ports: [...ports(false), ...ports(true)],
+		};
+	});
 	const graph: ElkNode = {
 		id: 'influence-diagram',
 		layoutOptions: {
@@ -63,7 +106,7 @@ export const getInfluenceDiagramLayout = async (
 			'elk.stress.desiredEdgeLength': String(
 				Number(layoutOptions['elk.spacing.nodeNode'] ?? 100) + 200,
 			),
-			...(utilityClearance > 0 && {
+			...(stateUtilityNodes.length > 0 && {
 				'elk.spacing.nodeNode': String(
 					Math.max(
 						Number(layoutOptions['elk.spacing.nodeNode'] ?? 100),
@@ -76,29 +119,40 @@ export const getInfluenceDiagramLayout = async (
 						utilityClearance,
 					),
 				),
+				'elk.layered.spacing.edgeNodeBetweenLayers': String(
+					Math.max(
+						Number(layoutOptions['elk.layered.spacing.edgeNodeBetweenLayers'] ?? 100),
+						20,
+					),
+				),
 			}),
 		},
-		children: modelNodes.map(node => ({
-			id: node.id,
-			width: width(node),
-			height: height(node),
-		})),
+		children,
 		edges: modelEdges.map(edge => ({
 			id: edge.id,
-			sources: [edge.source],
-			targets: [edge.target],
+			sources: [layered && utilityByParent.has(edge.source) ? `${edge.id}:out` : edge.source],
+			targets: [layered && utilityByParent.has(edge.target) ? `${edge.id}:in` : edge.target],
 		})),
 	};
 
-	const layoutedGraph = await elk.layout(graph);
+	let layoutedGraph = await elk.layout(graph);
+	if (stateUtilityNodes.length && !layered && !tree) {
+		// Force, Stress and Radial can put an endpoint inside another node's Utility.
+		// Separate the groups before drawing straight arcs from the actual shapes.
+		layoutedGraph = await elk.layout({
+			id: graph.id,
+			layoutOptions: { 'elk.algorithm': 'sporeOverlap', 'elk.spacing.nodeNode': '40' },
+			children: layoutedGraph.children,
+		});
+	}
 	const layoutedNodesById = new Map(
 		(layoutedGraph.children ?? []).map(layoutedNode => [layoutedNode.id, layoutedNode]),
 	);
-	const routeByEdgeId = new Map(
+	const pointsByEdgeId = new Map(
 		(layoutedGraph.edges ?? [])
 			.map(layoutedEdge => {
-				const route = getInfluenceEdgeRoute(layoutedEdge);
-				return route ? ([layoutedEdge.id, route] as const) : undefined;
+				const points = getInfluenceEdgePoints(layoutedEdge);
+				return points ? ([layoutedEdge.id, points] as const) : undefined;
 			})
 			.filter(entry => entry !== undefined),
 	);
@@ -109,7 +163,9 @@ export const getInfluenceDiagramLayout = async (
 		return {
 			...node,
 			position: {
-				x: layoutedNode.x ?? node.position.x,
+				x:
+					(layoutedNode.x ?? node.position.x) +
+					((layoutedNode.width ?? width(node)) - width(node)) / 2,
 				y: layoutedNode.y ?? node.position.y,
 			},
 		};
@@ -129,24 +185,45 @@ export const getInfluenceDiagramLayout = async (
 		};
 	});
 	const utilityById = new Map(positionedUtilityNodes.map(node => [node.id, node]));
+	const positionedUtilityByParent = new Map(
+		positionedUtilityNodes.map(node => [node.data.stateUtilityParentId, node]),
+	);
+	const bounds = (node: ReactFlowInfluenceNode) => ({
+		left: node.position.x,
+		right: node.position.x + width(node),
+		top: node.position.y,
+		bottom: node.position.y + height(node),
+	});
+	const avoidUtilities =
+		positionedUtilityNodes.length && !layered
+			? createUtilityRouter(
+					new Map(
+						positionedModelNodes.map(node => {
+							const utility = positionedUtilityByParent.get(node.id);
+							return [
+								node.id,
+								{ body: bounds(node), utility: utility && bounds(utility) },
+							];
+						}),
+					),
+				)
+			: undefined;
+	const getRoute = (edge: FlowEdge<InfluenceEdgeData>) => {
+		const source = parentById.get(edge.source);
+		if (edge.type === 'state-utility') {
+			return getStateUtilityRoute(source, utilityById.get(edge.target));
+		}
+		const base =
+			pointsByEdgeId.get(edge.id) ?? getStraightPoints(source, parentById.get(edge.target));
+		if (!base) return;
+		const points = avoidUtilities?.(base, edge.source, edge.target) ?? base;
+		return { points, path: buildRoundedPolylinePath(points), ...getEdgeLabelPosition(points) };
+	};
 	return {
 		positionedNodes: [...positionedModelNodes, ...positionedUtilityNodes],
 		positionedEdges: edges.map(edge => ({
 			...edge,
-			data: {
-				...edge.data,
-				route:
-					edge.type === 'state-utility'
-						? getStateUtilityRoute(
-								parentById.get(edge.source),
-								utilityById.get(edge.target),
-							)
-						: (routeByEdgeId.get(edge.id) ??
-							getStraightRoute(
-								parentById.get(edge.source),
-								parentById.get(edge.target),
-							)),
-			},
+			data: { ...edge.data, route: getRoute(edge) },
 		})),
 	};
 };
@@ -170,7 +247,7 @@ const getStateUtilityRoute = (
 };
 
 // Some ELK algorithms (e.g. force, stress, radial) only place nodes and return no arc routes.
-const getStraightRoute = (
+const getStraightPoints = (
 	source: ReactFlowInfluenceNode | undefined,
 	target: ReactFlowInfluenceNode | undefined,
 ) => {
@@ -195,6 +272,5 @@ const getStraightRoute = (
 		);
 		return [cx + sign * dx * scale, cy + sign * dy * scale];
 	};
-	const points = [toBorder(from, 1), toBorder(to, -1)];
-	return { points, path: buildRoundedPolylinePath(points), ...getEdgeLabelPosition(points) };
+	return [toBorder(from, 1), toBorder(to, -1)];
 };

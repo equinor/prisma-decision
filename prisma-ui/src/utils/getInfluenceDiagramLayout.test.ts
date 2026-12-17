@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { getShapeEdgeRoute } from '../components/ProjectPage/InfluenceDiagram/Shape/getShapeEdgeRoute';
 import { ReactFlowInfluenceNode } from '../types';
 import { getInfluenceDiagramLayout } from './getInfluenceDiagramLayout';
-import { InfluenceEdgeData } from './convertToInfluenceEdges';
+import { InfluenceEdgeData, InfluenceEdgePoint } from './convertToInfluenceEdges';
 
 const layoutOptions = {
 	'elk.direction': 'RIGHT',
@@ -130,5 +130,72 @@ test.each(['RIGHT', 'LEFT', 'DOWN', 'UP'])(
 			utility.position.y < positionedNext.position.y + 68 &&
 			utility.position.y + 68 > positionedNext.position.y;
 		expect(overlaps).toBe(false);
+
+		const route = result.positionedEdges.find(edge => edge.id === 'real')?.data?.route;
+		if (!route) throw new Error('Missing model arc');
+		expect(arcCrossesUtility(route.points, utility)).toBe(false);
 	},
 );
+
+test.each([
+	['layered', 'RIGHT'],
+	['layered', 'UP'],
+	['mrtree', 'RIGHT'],
+	['force', 'RIGHT'],
+	['stress', 'RIGHT'],
+	['radial', 'RIGHT'],
+])(
+	'%s %s arcs avoid generated Utilities on other Issues and on either end of the arc',
+	async (algorithm, direction) => {
+		const issues = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) =>
+			i % 2 ? node(id, 'decision', 120, 44) : node(id, 'uncertainty', 120, 52),
+		);
+		const utilities = issues.slice(0, 5).map(parent => ({
+			...node(`u${parent.id}`, 'utility', 216, 68),
+			type: 'state-utility',
+			data: { ...parent.data, stateUtilityParentId: parent.id },
+		}));
+		const edges = ['ab', 'ac', 'ad', 'ae', 'bc', 'cd', 'bf', 'df', 'ef'].map(id => ({
+			id,
+			source: id[0],
+			target: id[1],
+		}));
+		const { positionedNodes, positionedEdges } = await getInfluenceDiagramLayout(
+			[...issues, ...utilities],
+			edges,
+			{
+				...layoutOptions,
+				'elk.algorithm': algorithm,
+				'elk.direction': direction,
+				'elk.spacing.nodeNode': '0',
+				'elk.layered.spacing.edgeNodeBetweenLayers': '0',
+			},
+		);
+		for (const edge of positionedEdges) {
+			const route = edge.data?.route;
+			if (!route) throw new Error('Missing model arc');
+			for (const utility of positionedNodes.filter(n => n.data.stateUtilityParentId)) {
+				expect(
+					arcCrossesUtility(route.points, utility),
+					`${edge.id} at ${utility.id}`,
+				).toBe(false);
+			}
+		}
+	},
+);
+
+const arcCrossesUtility = (points: InfluenceEdgePoint[], utility: ReactFlowInfluenceNode) => {
+	const { x, y } = utility.position;
+	const { width, height } = utility.measured ?? {};
+	if (!width || !height) throw new Error('Unmeasured Utility');
+	return points.slice(1).some(([endX, endY], index) => {
+		const [startX, startY] = points[index];
+		const steps = Math.max(1, Math.ceil(Math.hypot(endX - startX, endY - startY)));
+		for (let step = 0; step <= steps; step++) {
+			const px = startX + ((endX - startX) * step) / steps;
+			const py = startY + ((endY - startY) * step) / steps;
+			if (px >= x && px <= x + width && py >= y && py <= y + height) return true;
+		}
+		return false;
+	});
+};
