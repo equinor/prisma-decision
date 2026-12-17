@@ -1,4 +1,4 @@
-import { Tooltip } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { useGetExpectedValue } from '../../hooks/api/useGetExpectedValue';
 import { useHasInfluenceDiagramError } from '../../hooks/useHasInfluenceDiagramError';
 import { cn } from '../../utils/cn';

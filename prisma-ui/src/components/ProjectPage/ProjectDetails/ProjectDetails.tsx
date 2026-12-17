@@ -1,3 +1,4 @@
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { Link } from 'react-router';
 import { useGetSignUser } from '../../../hooks/api/useGetSignUser';
 import { DeleteProjectDialog } from '../../common/DeleteProjectDialog';
@@ -5,7 +6,6 @@ import { DuplicateProjectDialog } from '../../common/DuplicateProjectDialog';
 import { ExportProject } from '../../common/ExportProject';
 import { useSelectedProject } from '../ProjectContext';
 import { ProjectInformation } from './ProjectInformation';
-import { Tooltip } from '@equinor/eds-core-react';
 import { ProjectForm } from '../../common/ProjectInformation/ProjectForm';
 
 export const ProjectDetails = () => {

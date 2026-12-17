@@ -1,5 +1,6 @@
-@layer theme, base, eds-elements, eds-components, components, utilities;
+@layer theme, base, eds-tokens-legacy, eds-tokens, eds-elements, eds-components, components, utilities;
 @import 'tailwindcss';
+@import '@equinor/eds-tokens/next/css/variables.css';
 @import '@equinor/eds-core-react/next/index.css';
 @plugin 'tailwindcss-animate';
 
@@ -156,8 +157,9 @@ input[type='color']::-webkit-color-swatch {
 	z-index: 1002;
 }
 
-[role='tooltip'] {
-	color: rgb(255, 255, 255) !important;
+/* The legacy EDS sidebar uses manual popovers; EDS Next tooltips use hint. */
+.dark .eds-tooltip[popover='manual'] {
+	color: white;
 }
 
 input::placeholder {
@@ -241,7 +243,6 @@ html {
 	--eds_paragraph__body_long_italic_color: var(--eds_text_static_icons__default);
 	--eds_paragraph__body_long_bold_color: var(--eds_text_static_icons__default);
 	--eds_paragraph__body_long_bold_italic_color: var(--eds_text_static_icons__default);
-	--eds_ui__tooltip_color: var(--eds_text_static_icons__default);
 	--eds_ui__snackbar_color: var(--eds_text_static_icons__default);
 	--eds_ui__chart_color: var(--eds_text_static_icons__default);
 

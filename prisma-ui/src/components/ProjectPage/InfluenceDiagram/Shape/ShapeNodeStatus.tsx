@@ -1,5 +1,4 @@
-import { Tooltip } from '@equinor/eds-core-react';
-import { Icon } from '@equinor/eds-core-react/next';
+import { Icon, Tooltip } from '@equinor/eds-core-react/next';
 import { error_outlined, warning_outlined } from '@equinor/eds-icons';
 import { useEdges } from '@xyflow/react';
 import { useHasInfluenceDiagramError } from '../../../../hooks/useHasInfluenceDiagramError';
@@ -30,15 +29,7 @@ export const ShapeNodeStatus = ({ nodeId, issue }: { nodeId: string; issue: Issu
 
 	return (
 		<div className='absolute -top-4 -right-4 z-20'>
-			<Tooltip
-				title={
-					<ul>
-						{[...errors, ...warnings].map(message => (
-							<li key={message}>{message}</li>
-						))}
-					</ul>
-				}
-			>
+			<Tooltip title={[...errors, ...warnings].join('\n')} className='whitespace-pre-line'>
 				<span
 					role='img'
 					aria-label={`${hasError ? 'Error' : 'Warning'}: ${issue.name}`}

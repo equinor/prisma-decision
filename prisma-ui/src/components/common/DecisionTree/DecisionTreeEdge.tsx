@@ -1,4 +1,5 @@
-import { Button, Icon, Tooltip } from '@equinor/eds-core-react';
+import { Button, Icon } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { collapse_screen } from '@equinor/eds-icons';
 import {
 	BaseEdge,
@@ -62,16 +63,16 @@ export const DecisionTreeEdge = ({
 				})}
 			/>
 			<EdgeLabelRenderer>
-				<Tooltip title={stateName} placement='top'>
-					<div
-						className='nodrag pointer-events-auto absolute max-w-30 origin-center truncate'
-						style={{
-							transform: `translate(calc(-100% - 20px), -100%) translate(${targetX}px, ${targetY}px)`,
-						}}
-					>
-						{stateName}
-					</div>
-				</Tooltip>
+				<div
+					className='nodrag pointer-events-auto absolute origin-center'
+					style={{
+						transform: `translate(calc(-100% - 20px), -100%) translate(${targetX}px, ${targetY}px)`,
+					}}
+				>
+					<Tooltip title={stateName} placement='top'>
+						<div className='max-w-30 truncate'>{stateName}</div>
+					</Tooltip>
+				</div>
 				{!data?.pruned && (
 					<div
 						className='nodrag pointer-events-auto absolute origin-center text-end'
