@@ -28,7 +28,7 @@
 		"@dnd-kit/abstract": "^0.5.0",
 		"@dnd-kit/collision": "^0.5.0",
 		"@dnd-kit/helpers": "^0.5.0",
-		"@dnd-kit/react": "^0.5.0",
+		"@dnd-kit/react": "^0.5.4",
 		"@equinor/eds-core-react": "3.0.0-beta.7",
 		"@equinor/eds-icons": "^1.7.0",
 		"@equinor/eds-tokens": "3.0.0-beta.11",
