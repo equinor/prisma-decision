@@ -13,6 +13,7 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+
 [data-dnd-overlay]:not([style*='--dnd-translate']) {
 	display: none;
 }
@@ -27,6 +28,27 @@ input[type='color']::-webkit-color-swatch {
 
 @theme inline {
 	--breakpoint-2xl: 100rem;
+
+	--color-fact: var(--eds-data-visualization-cat-1-1);
+	--color-fact-highlight: var(--eds-data-visualization-cat-1-2);
+	--color-fact-border: var(--eds-data-visualization-cat-1-4);
+	--color-fact-selected: var(--eds-data-visualization-cat-1-5);
+	--color-decision: var(--eds-data-visualization-cat-2-1);
+	--color-decision-highlight: var(--eds-data-visualization-cat-2-2);
+	--color-decision-border: var(--eds-data-visualization-cat-2-4);
+	--color-decision-selected: var(--eds-data-visualization-cat-2-5);
+	--color-utility: var(--eds-data-visualization-cat-3-1);
+	--color-utility-highlight: var(--eds-data-visualization-cat-3-2);
+	--color-utility-border: var(--eds-data-visualization-cat-3-4);
+	--color-utility-selected: var(--eds-data-visualization-cat-3-5);
+	--color-uncertainty: var(--eds-data-visualization-cat-5-1);
+	--color-uncertainty-highlight: var(--eds-data-visualization-cat-5-2);
+	--color-uncertainty-border: var(--eds-data-visualization-cat-5-4);
+	--color-uncertainty-selected: var(--eds-data-visualization-cat-5-5);
+	--color-unassigned: var(--eds-background-non-interactive-neutral-muted);
+	--color-unassigned-highlight: var(--eds-background-interactive-neutral-muted-hover);
+	--color-unassigned-border: var(--eds-border-interactive-neutral-emphasis-default);
+	--color-unassigned-selected: var(--eds-border-interactive-neutral-emphasis-pressed);
 
 	--color-primary: rgba(var(--eds_primary), 1);
 	--color-primary-resting: rgba(var(--eds_primary_resting), 1);

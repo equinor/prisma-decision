@@ -4,8 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { apiClient } from '../../../../api';
 import { existingIssue } from '../../../../test/issueFixtures';
-import { issueTypeTones } from '../../../../utils/issueTypeTones';
-import { Issue, issueTypes } from '../../../../validators';
+import { Issue } from '../../../../validators';
 import { BoundaryLabel } from '../BoundaryLabel';
 import { DecisionTypeLabel } from '../DecisionTypeLabel';
 import { IssueCard, IssueCardHeader } from '../IssueCard';
@@ -34,7 +33,13 @@ beforeEach(() => {
 	vi.mocked(apiClient.put).mockResolvedValue({ data: [] });
 });
 
-test.each(issueTypes)('%s labels leave their background styling to the EDS tone', type => {
+test.each([
+	['Decision', 'bg-decision'],
+	['Uncertainty', 'bg-uncertainty'],
+	['Utility', 'bg-utility'],
+	['Fact', 'bg-fact'],
+	['Unassigned', 'bg-unassigned'],
+] as const)('%s labels use the same palette with and without a menu', (type, palette) => {
 	const { container } = render(
 		<>
 			<IssueTypeLabel type={type} />
@@ -45,10 +50,23 @@ test.each(issueTypes)('%s labels leave their background styling to the EDS tone'
 	const labels = container.querySelectorAll('.eds-chip');
 	expect(labels).toHaveLength(2);
 	for (const label of labels) {
-		expect(label).toHaveAttribute('data-tone', issueTypeTones[type]);
-		expect(label).toHaveAttribute('data-variant', 'default');
-		expect(label).not.toHaveClass('bg-(--eds-color-bg-canvas)!');
+		expect(label).toHaveClass(palette);
 	}
+});
+
+test('Unassigned stays highlighted while the pointer moves into the issue type menu', async () => {
+	const user = userEvent.setup();
+	render(<IssueTypeLabel type='Unassigned' onChange={vi.fn()} />);
+	const chip = screen.getByRole('button', { name: 'Issue type: Unassigned' });
+	await user.click(chip);
+	await user.hover(screen.getByRole('menuitem', { name: 'Decision' }));
+	expect(chip).toHaveAttribute('aria-expanded', 'true');
+	expect(chip).toHaveClass(
+		'aria-expanded:bg-unassigned-highlight',
+		'aria-expanded:inset-ring-unassigned-selected',
+	);
+	await user.keyboard('{Escape}');
+	expect(chip).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('labels without change handlers remain passive EDS chips', () => {
