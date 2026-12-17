@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Identity.Abstractions;
+using NexusLabs.Needlr;
 using PrismaApi.Application.Interfaces.Services;
 using PrismaApi.Domain.Dtos;
 
 namespace PrismaApi.Application.Services;
 
+[DoNotAutoRegister]
 public sealed class PrismaDecisionAiApiService : IPrismaDecisionAiApiService
 {
     public const string ServiceName = "PrismaDecisionAiApi";
