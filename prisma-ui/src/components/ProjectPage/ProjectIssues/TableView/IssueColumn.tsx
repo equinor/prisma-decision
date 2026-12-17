@@ -20,9 +20,9 @@ export const IssueColumn = ({
 	const columnClassName = cn(
 		'flex h-full flex-col gap-2 rounded-sm p-2',
 		{
-			'bg-decision': issueType === 'Decision',
-			'bg-uncertainty': issueType === 'Uncertainty',
-			'bg-fact': issueType === 'Fact',
+			'bg-decision/25': issueType === 'Decision',
+			'bg-uncertainty/25': issueType === 'Uncertainty',
+			'bg-fact/25': issueType === 'Fact',
 			'bg-unassigned': issueType === 'Unassigned',
 		},
 		colorClassName,

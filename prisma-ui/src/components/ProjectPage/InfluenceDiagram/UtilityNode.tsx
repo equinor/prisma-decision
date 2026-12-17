@@ -3,6 +3,8 @@ import { warning_outlined } from '@equinor/eds-icons';
 import { NodeProps, useEdges } from '@xyflow/react';
 import { useState } from 'react';
 import { ReactFlowInfluenceNode } from '../../../types';
+import { cn } from '../../../utils/cn';
+import { getDiagramIssueBorderColor } from '../../../utils/getDiagramIssueBorderColor';
 import {
 	IssueCard,
 	IssueCardContent,
@@ -32,7 +34,13 @@ export const UtilityNode = ({ id, data, selected }: NodeProps<ReactFlowInfluence
 				expandWidth={utilityTableOpen}
 				canStartConnection={false}
 			>
-				<IssueCard issue={issue} className='min-h-35!' selected={selected} includeBorder>
+				<IssueCard
+					issue={issue}
+					className={cn(
+						'min-h-35! border-2',
+						getDiagramIssueBorderColor(issue.type, selected),
+					)}
+				>
 					<IssueCardHeader>
 						<IssueCardMenu>
 							<IssueCardEditMenuItem />

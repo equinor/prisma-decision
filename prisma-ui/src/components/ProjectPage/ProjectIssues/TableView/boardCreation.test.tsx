@@ -527,7 +527,9 @@ test('successful creation replaces the draft with an unhighlighted card', async 
 	await user.click(within(draftForm).getByRole('button', { name: 'Add' }));
 	const name = await screen.findByText('Rig availability');
 	expect(screen.queryByRole('form')).not.toBeInTheDocument();
-	const card = name.closest('.shadow-tile');
+	const card = name.closest('[data-dragging] > div');
+	expect(card).toHaveClass('border', 'border-border-default');
+	expect(card).not.toHaveClass('shadow-tile');
 	expect(screen.queryByRole('status', { name: 'Issue created' })).not.toBeInTheDocument();
 	expect(card).not.toHaveClass('ring-2');
 	expect(screen.getByRole('button', { name: 'Add issue at top of Unassigned' })).toBeEnabled();

@@ -33,7 +33,7 @@ export const IssueBoardCard = ({
 			type={group}
 			acceptedTypes={acceptedGroups}
 		>
-			<IssueCard issue={issue} className='gap-0'>
+			<IssueCard issue={issue}>
 				<IssueCardHeader editable>
 					<IssueCardMenu>
 						<IssueCardEditMenuItem />
