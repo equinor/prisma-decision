@@ -4,7 +4,7 @@ import { useController, useWatch } from 'react-hook-form';
 import { useIssueFormContext } from '../../../hooks/useIssueForm';
 import { boundaryLabels, decisionTypes, issueTypes } from '../../../validators';
 import { SegmentedSelector } from '../SegmentedSelector';
-import { IssueTypeIcon } from '../IssueTypeIcon';
+import { IssueTypeMark } from '../IssueTypeMark';
 import { IssueBoundaryWarning, IssueTypeWarning } from './IssueExclusionWarning';
 import { OptionFields } from './OptionFields';
 import { OutcomeFields } from './OutcomeFields';
@@ -21,7 +21,7 @@ const typeOptions = issueTypes.map(value => ({
 	value,
 	label: (
 		<>
-			<IssueTypeIcon type={value} />
+			<IssueTypeMark type={value} />
 			{value}
 		</>
 	),
@@ -76,7 +76,7 @@ const IssueType = () => {
 	const type = useWatch({ control, name: 'type' });
 	return (
 		<SegmentedSelector
-			label='Issue type'
+			label='Issue Type'
 			{...register('type')}
 			value={type}
 			options={typeOptions}
@@ -104,16 +104,22 @@ const IssueBoundary = () => {
 	);
 };
 
-const IssueDecisionType = ({ description }: { description?: string }) => {
+const decisionTypeDescriptions = {
+	Policy: 'Already decided or taken as given. Not decided in this project.',
+	Focus: 'Decide now. These decisions are in focus for this project.',
+	Tactical: 'Decide later, once the focus decisions are made.',
+};
+
+const IssueDecisionType = () => {
 	const { control, register } = useIssueFormContext();
 	const decisionType = useWatch({ control, name: 'decision.type' });
 	return (
 		<SegmentedSelector
-			label='Decision type'
+			label='Decision Type'
 			{...register('decision.type')}
 			value={decisionType}
 			options={decisionTypes.map(value => ({ value, label: value }))}
-			description={description}
+			description={decisionTypeDescriptions[decisionType]}
 		/>
 	);
 };
