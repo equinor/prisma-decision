@@ -1,0 +1,43 @@
+.influence-shape-body[data-shape='decision'] {
+	--shape-fill: var(--eds-data-visualization-cat-2-1);
+	--shape-hover: var(--eds-data-visualization-cat-2-2);
+	--shape-border: var(--eds-data-visualization-cat-2-4);
+	--shape-pressed: var(--eds-data-visualization-cat-2-5);
+}
+
+.influence-shape-body[data-shape='uncertainty'] {
+	--shape-fill: var(--eds-data-visualization-cat-5-1);
+	--shape-hover: var(--eds-data-visualization-cat-5-2);
+	--shape-border: var(--eds-data-visualization-cat-5-4);
+	--shape-pressed: var(--eds-data-visualization-cat-5-5);
+}
+
+.influence-shape-body[data-shape='utility'] {
+	--shape-fill: var(--eds-data-visualization-cat-3-1);
+	--shape-hover: var(--eds-data-visualization-cat-3-2);
+	--shape-border: var(--eds-data-visualization-cat-3-4);
+	--shape-pressed: var(--eds-data-visualization-cat-3-5);
+}
+
+.react-flow__node:has(
+		.influence-shape-body:hover,
+		.influence-shape-control:hover,
+		.influence-shape-marker:hover,
+		.influence-shape-description:hover,
+		[aria-haspopup='menu'][aria-expanded='true']
+	)
+	.influence-shape-body {
+	--shape-fill: var(--shape-hover);
+}
+
+.influence-shape-body:active,
+[data-selected='true'] .influence-shape-body {
+	--shape-fill: var(--shape-hover);
+	--shape-border: var(--shape-pressed);
+}
+
+.react-flow__node:focus-visible .influence-shape-body {
+	border-radius: var(--eds-corner-radius-rounded-outer);
+	outline: 1px solid var(--eds-border-interactive-focus);
+	outline-offset: 1px;
+}

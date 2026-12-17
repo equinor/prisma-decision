@@ -16,6 +16,7 @@ import { hasStateUtilities } from '../stateUtilities';
 import { useShowStateUtilityNodes, useStateUtilityIndicator } from '../useShowStateUtilityNodes';
 import { useOpenShapeSheet } from './ShapeSheetContext';
 import { ValueOfInformationChip } from '../../../common/ValueOfInformation/ValueOfInformationChip';
+import './shapeNode.css';
 
 export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInfluenceNode>) => {
 	const { issue, inProgress, isTarget } = useInfluenceNodeCommon(id, data.issue_id);
@@ -83,11 +84,11 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 						<ShapeNodeMenu issue={issue} allowDelete={!generated} />
 						{showMarker && <StateUtilityMarker issue={issue} />}
 						<div
-							data-color-scheme='light'
+							data-shape={shapeType}
 							className={cn(
-								'influence-shape-body relative flex max-w-60 items-center justify-center px-4 py-3 text-center text-base leading-5 font-bold text-(--eds-color-text-strong)',
+								'influence-shape-body relative flex max-w-60 items-center justify-center px-4 py-3 text-center text-base leading-5 font-bold text-(--eds-text-primary)',
 								shapeType === 'decision'
-									? String.raw`before:absolute before:inset-0 before:rounded-sm before:border-2 before:border-[color:var(--eds-color-border-warning-medium,#e89959)] before:bg-[var(--eds-color-bg-warning-canvas,#fff1e2)] before:content-[""] group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:before:bg-[var(--eds-color-bg-warning-fill-muted-hover,#f6caaa)] group-data-[selected=true]/shape:before:bg-[var(--eds-color-bg-warning-fill-muted-active,#f0b689)]! in-[.react-flow\_\_node:focus-visible]:before:bg-[var(--eds-color-bg-warning-fill-muted-hover,#f6caaa)]`
+									? 'before:absolute before:inset-0 before:rounded-(--eds-corner-radius-rounded) before:border before:border-(--shape-border) before:bg-(--shape-fill)'
 									: 'pointer-events-none',
 								shapeType === 'uncertainty' && 'px-6 py-4',
 								shapeType === 'utility' && 'px-10 py-6',
@@ -99,12 +100,7 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 									aria-hidden
 									viewBox={`0 0 240 ${shapeType === 'uncertainty' ? 72 : 88}`}
 									preserveAspectRatio='none'
-									className={cn(
-										'pointer-events-none absolute inset-0 size-full',
-										shapeType === 'uncertainty'
-											? String.raw`fill-(--eds-color-bg-success-canvas) group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-(--eds-color-bg-success-fill-muted-hover) group-data-[selected=true]/shape:fill-(--eds-color-bg-success-fill-muted-active)! in-[.react-flow\_\_node:focus-visible]:fill-(--eds-color-bg-success-fill-muted-hover)`
-											: String.raw`fill-(--eds-color-bg-info-canvas) group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-marker:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-(--eds-color-bg-info-fill-muted-hover) group-data-[selected=true]/shape:fill-(--eds-color-bg-info-fill-muted-active)! in-[.react-flow\_\_node:focus-visible]:fill-(--eds-color-bg-info-fill-muted-hover)`,
-									)}
+									className='pointer-events-none absolute inset-0 size-full fill-(--shape-fill)'
 								>
 									<defs>
 										<mask id={maskId}>
@@ -115,13 +111,10 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 									<path
 										d={shapePath}
 										mask={`url(#${maskId})`}
-										strokeWidth={4}
-										className={cn(
-											'fill-none',
-											shapeType === 'uncertainty'
-												? 'stroke-(--eds-color-border-success-medium)'
-												: 'stroke-(--eds-color-border-info-medium)',
-										)}
+										// The mask clips the outer half, leaving a 1px inside border.
+										strokeWidth={2}
+										vectorEffect='non-scaling-stroke'
+										className='fill-none stroke-(--shape-border)'
 									/>
 								</svg>
 							)}
