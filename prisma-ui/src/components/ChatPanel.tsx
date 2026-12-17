@@ -2,7 +2,7 @@ import { Button, Icon } from '@equinor/eds-core-react';
 import { Switch } from '@equinor/eds-core-react/next';
 import { close, send } from '@equinor/eds-icons';
 import { format } from 'date-fns';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGetOpeningQuestion } from '../hooks/api/useGetOpeningQuestion';
@@ -33,6 +33,11 @@ import {
 import { getDefaultProjectValues, getProjectFromIntake } from '../utils/projectDefaults';
 import { chatSectionPaths, getChatPageContext } from '../utils/chatPageContext';
 import { Project, projectSchema, type StakeholderMatrixEntry } from '../validators';
+
+const DEFAULT_PANEL_WIDTH = 384;
+const MIN_PANEL_WIDTH = 320;
+const MIN_CONTENT_WIDTH = 360;
+const RESIZE_STEP = 40;
 
 type AddedReview = ChatInterviewResponse['added'][number];
 type SavedItem = Exclude<ChatItemToSave, { kind: 'influence_diagram' }>;
@@ -167,6 +172,9 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 	const nextId = useRef(0);
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const bottomRef = useRef<HTMLDivElement>(null);
+	const panelRef = useRef<HTMLElement>(null);
+	const [panelWidth, setPanelWidth] = useState(DEFAULT_PANEL_WIDTH);
+	const [resizing, setResizing] = useState(false);
 	const busyRef = useRef(false);
 	const isBusy = isSending || isCreating || isUpdating || isSavingItem || cardsBusy;
 	const contextFailed =
@@ -553,15 +561,46 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 		});
 	};
 
+	const resizePanel = (width: number) => {
+		const layoutWidth = panelRef.current?.parentElement?.clientWidth ?? window.innerWidth;
+		setPanelWidth(Math.max(MIN_PANEL_WIDTH, Math.min(width, layoutWidth - MIN_CONTENT_WIDTH)));
+	};
+	const dragPanelEdge = (event: PointerEvent<HTMLDivElement>) => {
+		if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+		resizePanel((panelRef.current?.getBoundingClientRect().right ?? 0) - event.clientX);
+	};
+	const movePanelEdge = (event: KeyboardEvent<HTMLDivElement>) => {
+		if (event.key === 'ArrowLeft') resizePanel(panelWidth + RESIZE_STEP);
+		if (event.key === 'ArrowRight') resizePanel(panelWidth - RESIZE_STEP);
+	};
+
 	return (
 		<aside
+			ref={panelRef}
 			aria-label='AI assistant'
 			inert={!open}
-			className={`bg-background-default border-background-medium overflow-hidden transition-[width] duration-300 ease-in-out ${
-				open ? 'w-[var(--chat-panel-width,24rem)] border-l' : 'w-0'
-			}`}
+			style={{ width: open ? panelWidth : 0 }}
+			className={`bg-background-default border-background-medium relative overflow-hidden ${
+				resizing ? '' : 'transition-[width] duration-300 ease-in-out'
+			} ${open ? 'border-l' : ''}`}
 		>
-			<div className='flex h-full w-96 flex-col'>
+			<div
+				role='separator'
+				aria-orientation='vertical'
+				aria-label='Resize chat'
+				aria-valuenow={panelWidth}
+				tabIndex={0}
+				onPointerDown={event => {
+					event.currentTarget.setPointerCapture(event.pointerId);
+					setResizing(true);
+				}}
+				onPointerMove={dragPanelEdge}
+				onPointerUp={() => setResizing(false)}
+				onPointerCancel={() => setResizing(false)}
+				onKeyDown={movePanelEdge}
+				className='absolute inset-y-0 left-0 z-10 w-1 cursor-col-resize touch-none hover:bg-(--eds-border-non-interactive-neutral-emphasis) focus-visible:bg-(--eds-border-non-interactive-accent-emphasis)'
+			/>
+			<div className='flex h-full flex-col' style={{ width: panelWidth }}>
 				<div className='border-background-medium flex items-center justify-between border-b px-4 py-2'>
 					<h2 className='text-base font-medium'>AI assistant</h2>
 					<div className='flex items-center gap-1'>

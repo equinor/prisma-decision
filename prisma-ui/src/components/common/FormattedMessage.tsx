@@ -42,11 +42,15 @@ const IssueLink = ({ issue }: { issue: IssueLike }) => {
 };
 
 export const FormattedMessage = ({ text, issues }: FormattedMessageProps) => (
-	<div className='flex flex-col gap-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5'>
+	<div className='flex flex-col gap-3'>
 		<Markdown
 			allowedElements={allowedElements}
 			unwrapDisallowed
+			// The list styles are set here, not on the wrapper, so that they do not reach
+			// the issue card in the popup, which is inside this element.
 			components={{
+				ul: ({ children }) => <ul className='list-disc pl-5'>{children}</ul>,
+				ol: ({ children }) => <ol className='list-decimal pl-5'>{children}</ol>,
 				a: ({ href, children }) => {
 					const name = String(children);
 					const issue = href === issueHref ? issues?.get(name) : undefined;

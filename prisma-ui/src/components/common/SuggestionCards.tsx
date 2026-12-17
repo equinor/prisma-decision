@@ -164,7 +164,7 @@ const CardSection = ({ cards, disabled, onChange, onUndo, onRedo }: SuggestionCa
 			className='flex flex-col gap-2 rounded border border-(--eds-color-border-neutral-medium) p-3'
 		>
 			<div className='flex items-center gap-2'>
-				<Icon data={check} size='md' className='text-text-success' />
+				<Icon data={check} size='md' className='text-text-success!' />
 				<p className='flex-1 text-sm font-medium'>{title}</p>
 				{many && (
 					<div className='flex items-center gap-1.5'>

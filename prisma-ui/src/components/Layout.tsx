@@ -24,11 +24,7 @@ export const Layout = () => {
 	useGetRestrictionTables();
 	useGetUtilityTables();
 	return (
-		<div
-			className={`grid h-screen grid-cols-[auto_1fr_auto] grid-rows-[auto_1fr] ${
-				chatOpen ? '[--chat-panel-width:24rem]' : '[--chat-panel-width:0rem]'
-			}`}
-		>
+		<div className='grid h-screen grid-cols-[auto_1fr_auto] grid-rows-[auto_1fr]'>
 			<TopBar chatOpen={chatOpen} onToggleChat={() => setChatOpen(prev => !prev)} />
 			<SideBar />
 			<div className='relative h-full min-w-[320px] overflow-y-auto py-10'>
