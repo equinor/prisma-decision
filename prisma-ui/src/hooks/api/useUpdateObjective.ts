@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api';
 import { Objective } from '../../validators';
 import { showErrorToast } from '../../components/ShowToast';
-import { objectiveEdgesQueryKey, removeCachedEdgesOf } from './useGetObjectiveEdges';
+import { objectiveEdgesQueryKey } from './useGetObjectiveEdges';
+import { removeCachedEdgesOf } from './useDeleteObjective';
 
 const idsWithChangedType = (previous: Objective[] | undefined, updated: Objective[]) =>
 	updated

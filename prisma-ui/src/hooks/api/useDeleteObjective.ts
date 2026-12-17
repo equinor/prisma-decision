@@ -1,8 +1,28 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api';
-import { Objective } from '../../validators';
+import { Objective, ObjectiveEdge } from '../../validators';
 import { showErrorToast } from '../../components/ShowToast';
-import { objectiveEdgesQueryKey, removeCachedEdgesOf } from './useGetObjectiveEdges';
+import { objectiveEdgesQueryKey } from './useGetObjectiveEdges';
+
+/**
+ * The server deletes an objective's edges when the objective is deleted or changes type.
+ * Mirrors that in the cache so edges never point at missing objectives or invalid levels.
+ * Returns the previous edges for rollback.
+ */
+export const removeCachedEdgesOf = async (queryClient: QueryClient, objectiveIds: string[]) => {
+	await queryClient.cancelQueries({ queryKey: objectiveEdgesQueryKey });
+	const previousEdges = queryClient.getQueryData<ObjectiveEdge[]>(objectiveEdgesQueryKey);
+	if (objectiveIds.length > 0) {
+		queryClient.setQueryData<ObjectiveEdge[]>(objectiveEdgesQueryKey, edges =>
+			edges?.filter(
+				edge =>
+					!objectiveIds.includes(edge.parent_objective_id) &&
+					!objectiveIds.includes(edge.child_objective_id),
+			),
+		);
+	}
+	return previousEdges;
+};
 
 export const useDeleteObjective = () => {
 	const queryClient = useQueryClient();
