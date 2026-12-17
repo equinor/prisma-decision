@@ -92,7 +92,8 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 									: 'pointer-events-none',
 								shapeType === 'uncertainty' && 'px-6 py-4',
 								shapeType === 'utility' && 'px-10 py-6',
-								inlineIndicator && 'gap-1',
+								inlineIndicator &&
+									'gap-1 font-(family-name:--eds-font-family-ui) leading-(--eds-typography-label-lg-line-height)',
 							)}
 						>
 							{shapeType !== 'decision' && (
