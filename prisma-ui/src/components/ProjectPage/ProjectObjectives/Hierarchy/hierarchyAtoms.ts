@@ -1,4 +1,5 @@
-import { atom } from 'jotai';
+import { atom, PrimitiveAtom } from 'jotai';
+import { atomFamily } from 'jotai-family';
 import { LinkDirection } from '../../../../utils/objectiveHierarchy';
 
 export const hoveredObjectiveIdAtom = atom<string | null>(null);
@@ -11,7 +12,9 @@ export const hoverEdgeAtom = atom(null, (_get, set, id: string | null) => {
 	if (id) set(hoveredEdgeIdAtom, id);
 	else clearHoveredEdge = setTimeout(() => set(hoveredEdgeIdAtom, null), 150);
 });
-export const selectedEdgeIdAtom = atom<string | null>(null);
+export const selectedEdgeIdAtom = atomFamily<string, PrimitiveAtom<string | null>>(() =>
+	atom<string | null>(null),
+);
 export const openCardAtom = atom<{ id: string; showContent: boolean; showLinks: boolean } | null>(
 	null,
 );

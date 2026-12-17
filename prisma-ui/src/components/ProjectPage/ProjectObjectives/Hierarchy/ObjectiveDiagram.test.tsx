@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ReactFlowProps } from '@xyflow/react';
 import { createStore } from 'jotai';
 import { afterEach, expect, test, vi } from 'vitest';
-import { openCardAtom, toggleCardAtom } from './hierarchyAtoms';
+import { openCardAtom, selectedEdgeIdAtom, toggleCardAtom } from './hierarchyAtoms';
 import { ObjectiveCardNode } from './ObjectiveCard';
 import { ObjectiveDiagram } from './ObjectiveDiagram';
 
@@ -58,6 +58,14 @@ vi.mock('@xyflow/react', async importOriginal => ({
 }));
 
 afterEach(() => vi.useRealTimers());
+
+test('edge selection stays with the project it belongs to', () => {
+	const store = createStore();
+	store.set(selectedEdgeIdAtom('a'), 'edge-a');
+	expect(store.get(selectedEdgeIdAtom('b'))).toBeNull();
+	store.set(selectedEdgeIdAtom('b'), 'edge-b');
+	expect(store.get(selectedEdgeIdAtom('a'))).toBe('edge-a');
+});
 
 test('details and connections toggle independently and reset when switching cards', () => {
 	const store = createStore();

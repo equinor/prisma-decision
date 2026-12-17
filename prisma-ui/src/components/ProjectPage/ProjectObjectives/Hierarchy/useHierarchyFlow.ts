@@ -4,6 +4,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { MouseEvent, useState } from 'react';
 import { useSelectedProjectObjectives } from '../../../../hooks/useSelectedProjectObjectives';
 import { ObjectiveType } from '../../../../utils/objectiveHierarchy';
+import { useSelectedProject } from '../../ProjectContext';
 import { ObjectiveCardNode, objectiveCardTitle } from './ObjectiveCard';
 import { PositionedCard } from './useGlidingPositions';
 import { ObjectiveEdgeLine } from './ObjectiveEdgeLine';
@@ -20,11 +21,12 @@ const ignoredClickTargets = 'button, .react-flow__handle, [role=menu]';
 
 /** State and handlers shared by the Diagram and the Tree. */
 export const useHierarchyFlow = (variant: 'diagram' | 'tree') => {
+	const project = useSelectedProject();
 	const { selectedObjectives } = useSelectedProjectObjectives();
 	const { link, unlink, edges } = useObjectiveLinking();
 	const [sizes, setSizes] = useState<Record<string, Dimensions>>({});
 	const [openCard, setOpenCard] = useAtom(openCardAtom);
-	const [selectedEdgeId, setSelectedEdgeId] = useAtom(selectedEdgeIdAtom);
+	const [selectedEdgeId, setSelectedEdgeId] = useAtom(selectedEdgeIdAtom(project.id));
 	const hoveredObjectiveId = useAtomValue(hoveredObjectiveIdAtom);
 	const hoveredEdgeId = useAtomValue(hoveredEdgeIdAtom);
 	const hoverEdge = useSetAtom(hoverEdgeAtom);
