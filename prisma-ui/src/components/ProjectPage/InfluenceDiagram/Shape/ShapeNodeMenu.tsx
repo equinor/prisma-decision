@@ -4,9 +4,11 @@ import { delete_to_trash, edit, more_vertical } from '@equinor/eds-icons';
 import { useState } from 'react';
 import { Issue } from '../../../../validators';
 import { useIssueCardContext } from '../../../common/Cards/useIssueCardContext';
+import { useOpenIssueEditor } from '../../useOpenIssueEditor';
 
 export const ShapeNodeMenu = ({ issue }: { issue: Issue }) => {
-	const { setEditOpen, setDeleteOpen } = useIssueCardContext();
+	const { setDeleteOpen } = useIssueCardContext();
+	const openIssueEditor = useOpenIssueEditor();
 	const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
 	const [open, setOpen] = useState(false);
 
@@ -39,7 +41,7 @@ export const ShapeNodeMenu = ({ issue }: { issue: Issue }) => {
 				className='nodrag nopan nowheel'
 				onClick={event => event.stopPropagation()}
 			>
-				<Menu.Item onClick={() => setEditOpen(true, false)}>
+				<Menu.Item onClick={() => openIssueEditor(issue.id)}>
 					<Icon data={edit} size='md' />
 					<span>Edit</span>
 				</Menu.Item>

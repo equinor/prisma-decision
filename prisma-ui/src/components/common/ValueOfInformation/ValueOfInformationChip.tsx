@@ -4,7 +4,7 @@ import { useGetValueOfPerfectInformation } from '../../../hooks/api/useGetValueO
 import { usePinnedValueOfInformation } from '../../../hooks/usePinnedValueOfInformation';
 import { cn } from '../../../utils/cn';
 import { Issue } from '../../../validators';
-import { useIssueCardContext } from '../Cards/useIssueCardContext';
+import { useOpenIssueEditor } from '../../ProjectPage/useOpenIssueEditor';
 import { formatValueOfInformation } from './formatValueOfInformation';
 
 /** Pinned EVPI chip shown above an Uncertainty node. Renders nothing unless pinned. */
@@ -21,7 +21,7 @@ export const ValueOfInformationChip = ({
 };
 
 const PinnedChip = ({ issue, className }: { issue: Issue; className?: string }) => {
-	const { setEditOpen } = useIssueCardContext();
+	const openIssueEditor = useOpenIssueEditor();
 	const { data, isLoading, isFetching, unavailable } = useGetValueOfPerfectInformation(issue.id);
 
 	let value = '–';
@@ -39,7 +39,7 @@ const PinnedChip = ({ issue, className }: { issue: Issue; className?: string }) 
 					aria-busy={isFetching}
 					onClick={event => {
 						event.stopPropagation();
-						setEditOpen(true, false);
+						openIssueEditor(issue.id);
 					}}
 					className={cn(
 						'nodrag nopan nowheel flex cursor-pointer items-center gap-1.5 rounded-xl bg-(--eds-color-bg-info-fill-muted-default,#cae6fa) px-2.5 py-1 text-xs leading-4 font-medium whitespace-nowrap text-(--eds-color-text-info-strong,#121e27) hover:bg-(--eds-color-bg-info-fill-muted-hover,#b5daf5) focus-visible:outline-2 focus-visible:outline-(--eds-color-border-focus,#007079)',

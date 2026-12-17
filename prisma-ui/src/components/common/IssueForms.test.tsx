@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { AxiosAdapter } from 'axios';
 import { ReactNode, useState } from 'react';
 import { Provider } from 'jotai';
+import { useLocation, useNavigate } from 'react-router';
+import { TestIssueEditor } from '../../test/TestIssueEditor';
 import { Toaster, toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api';
@@ -61,7 +63,19 @@ const adapter: AxiosAdapter = async config => {
 	};
 };
 
-const renderForm = (children: ReactNode, issues: Issue[] = []) => {
+const HistoryControls = () => {
+	const navigate = useNavigate();
+	const { search } = useLocation();
+	return (
+		<>
+			<button onClick={() => navigate(-1)}>Back</button>
+			<button onClick={() => navigate(1)}>Forward</button>
+			<output>{search}</output>
+		</>
+	);
+};
+
+const renderForm = (children: ReactNode, issues: Issue[] = [], path = 'issues') => {
 	const queryClient = new QueryClient({
 		defaultOptions: {
 			queries: { retry: false, staleTime: Infinity },
@@ -75,7 +89,9 @@ const renderForm = (children: ReactNode, issues: Issue[] = []) => {
 	return render(
 		<QueryClientProvider client={queryClient}>
 			<Provider>
-				<ProjectContext value={project}>{children}</ProjectContext>
+				<ProjectContext value={project}>
+					<TestIssueEditor path={path}>{children}</TestIssueEditor>
+				</ProjectContext>
 			</Provider>
 		</QueryClientProvider>,
 	);
@@ -183,6 +199,57 @@ describe('full issue forms', () => {
 		expect(screen.getByRole('textbox', { name: 'Issue name' })).toHaveValue(
 			`${issue.name} unsaved`,
 		);
+	});
+
+	it('replaces the open non-modal sheet when editing another Issue card', async () => {
+		const user = userEvent.setup();
+		const issues = [
+			existingIssue(),
+			{ ...existingIssue(), id: crypto.randomUUID(), name: 'Second issue' },
+		];
+		renderForm(
+			<>
+				<HistoryControls />
+				{issues.map(issue => (
+					<IssueCard key={issue.id} issue={issue}>
+						<IssueCardMenu>
+							<IssueCardEditMenuItem />
+						</IssueCardMenu>
+					</IssueCard>
+				))}
+			</>,
+			issues,
+			'whiteboard/sheet?keep=1',
+		);
+
+		const actions = screen.getAllByRole('button', { name: 'Issue actions' });
+		for (const [index, issue] of issues.entries()) {
+			await user.click(actions[index]);
+			await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+			expect(screen.getAllByRole('dialog', { name: 'Edit Issue' })).toHaveLength(1);
+			expect(screen.getByRole('textbox', { name: 'Issue name' })).toHaveValue(issue.name);
+		}
+		const back = screen.getByRole('button', { name: 'Back' });
+		const forward = screen.getByRole('button', { name: 'Forward' });
+		await user.click(back);
+		expect(screen.getByRole('textbox', { name: 'Issue name' })).toHaveValue(issues[0].name);
+		await user.click(back);
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+		await user.click(forward);
+		await user.click(forward);
+		expect(screen.getByText(`?keep=1&editIssue=${issues[1].id}`)).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Close' }));
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+		expect(screen.getByText('?keep=1')).toBeInTheDocument();
+		await user.click(back);
+		expect(screen.getByRole('textbox', { name: 'Issue name' })).toHaveValue(issues[1].name);
+	});
+
+	it('opens a linked Issue without needing a mounted card', () => {
+		const issue = existingIssue();
+		renderForm(null, [issue], `whiteboard/sheet?editIssue=${issue.id}`);
+		expect(screen.getByRole('textbox', { name: 'Issue name' })).toHaveValue(issue.name);
+		expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-modal', 'true');
 	});
 
 	it.each(['card', 'list'] as const)(

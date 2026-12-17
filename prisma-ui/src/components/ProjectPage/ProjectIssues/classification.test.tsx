@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { apiClient } from '../../../api';
 import { Issue, issueSchema, Option, Outcome, Project } from '../../../validators';
 import { ProjectContext } from '../ProjectContext';
+import { TestIssueEditor } from '../../../test/TestIssueEditor';
 import { ListView } from './ListView/ListView';
 import { TableView } from './TableView/TableView';
 import {
@@ -126,7 +127,9 @@ const renderIssues = (
 ) => {
 	render(
 		<QueryClientProvider client={queryClient}>
-			<ProjectContext value={project}>{view}</ProjectContext>
+			<ProjectContext value={project}>
+				<TestIssueEditor>{view}</TestIssueEditor>
+			</ProjectContext>
 			<Toaster />
 		</QueryClientProvider>,
 	);

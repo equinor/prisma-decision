@@ -5,6 +5,7 @@ import { useGetIssues } from '../../hooks/api/useGetIssues';
 import { useGetProjects } from '../../hooks/api/useGetProjects';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { ProjectContext } from './ProjectContext';
+import { IssueEditor } from './IssueEditor';
 import { Button } from '@equinor/eds-core-react';
 
 export const ProjectPage = () => {
@@ -37,7 +38,9 @@ export const ProjectPage = () => {
 	return (
 		<ProjectContext value={selectedProject}>
 			<div className='mx-auto w-[min(2400px,90%)]'>
-				<Outlet />
+				<IssueEditor>
+					<Outlet />
+				</IssueEditor>
 			</div>
 		</ProjectContext>
 	);
