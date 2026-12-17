@@ -15,14 +15,13 @@ import { objectiveTypes } from '../../../../validators';
 import { cn } from '../../../../utils/cn';
 import { HierarchyConnectionLine } from './HierarchyConnectionLine';
 import { toggleCardAtom } from './hierarchyAtoms';
-import { ObjectiveCard, objectiveCardTitle, ObjectiveCardNode } from './ObjectiveCard';
+import { objectiveCardTitle, ObjectiveCardNode } from './ObjectiveCard';
 import { ObjectiveEdgeLine } from './ObjectiveEdgeLine';
 import { QuickAddObjective } from './QuickAddObjective';
 import { fixedBoardProps, useHierarchyFlow } from './useHierarchyFlow';
 import { PositionedCard, useGlidingPositions } from './useGlidingPositions';
 import { useObjectiveHierarchyLayout } from './useObjectiveHierarchyLayout';
 
-const nodeTypes = { objective: ObjectiveCard };
 const edgeTypes = { objective: ObjectiveEdgeLine };
 
 const { columnGap, columnPadding, cardHeight, cardGap, quickAddTop } = diagramSpacing;
@@ -120,7 +119,6 @@ export const ObjectiveDiagram = () => {
 						...edge,
 						hidden: edge.source === drag?.id || edge.target === drag?.id,
 					}))}
-					nodeTypes={nodeTypes}
 					edgeTypes={edgeTypes}
 					connectionLineComponent={HierarchyConnectionLine}
 					nodeExtent={nodeExtent}

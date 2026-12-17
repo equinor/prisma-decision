@@ -33,7 +33,7 @@ export type ObjectiveCardData = {
 	width: number;
 	previewType?: Objective['type'];
 };
-export type ObjectiveCardNode = Node<ObjectiveCardData, 'objective'>;
+export type ObjectiveCardNode = Node<ObjectiveCardData, Objective['type']>;
 
 export const objectiveCardTitle = 'objective-card-title';
 

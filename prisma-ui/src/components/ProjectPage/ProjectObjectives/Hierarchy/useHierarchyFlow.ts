@@ -5,7 +5,7 @@ import { MouseEvent, useState } from 'react';
 import { useSelectedProjectObjectives } from '../../../../hooks/useSelectedProjectObjectives';
 import { ObjectiveType } from '../../../../utils/objectiveHierarchy';
 import { useSelectedProject } from '../../ProjectContext';
-import { ObjectiveCardNode, objectiveCardTitle } from './ObjectiveCard';
+import { ObjectiveCard, ObjectiveCardNode, objectiveCardTitle } from './ObjectiveCard';
 import { PositionedCard } from './useGlidingPositions';
 import { ObjectiveEdgeLine } from './ObjectiveEdgeLine';
 import {
@@ -44,7 +44,7 @@ export const useHierarchyFlow = (variant: 'diagram' | 'tree') => {
 			return [
 				{
 					id,
-					type: 'objective',
+					type: objective.type,
 					position,
 					measured: sizes[id],
 					data: { objective, variant, width, previewType },
@@ -132,6 +132,11 @@ export const useHierarchyFlow = (variant: 'diagram' | 'tree') => {
 
 /** Props that turn React Flow into a fixed, non-zoomable board. */
 export const fixedBoardProps = {
+	nodeTypes: {
+		Strategic: ObjectiveCard,
+		Fundamental: ObjectiveCard,
+		Mean: ObjectiveCard,
+	},
 	proOptions: { hideAttribution: true },
 	panOnDrag: false,
 	panOnScroll: false,

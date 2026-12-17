@@ -2,13 +2,11 @@ import { ReactFlow } from '@xyflow/react';
 import { objectiveTypeLabel } from '../../../../utils/objectiveHierarchy';
 import { objectiveTypes } from '../../../../validators';
 import { HierarchyConnectionLine } from './HierarchyConnectionLine';
-import { ObjectiveCard } from './ObjectiveCard';
 import { ObjectiveEdgeLine } from './ObjectiveEdgeLine';
 import { fixedBoardProps, useHierarchyFlow } from './useHierarchyFlow';
 import { useGlidingPositions } from './useGlidingPositions';
 import { useObjectiveHierarchyLayout } from './useObjectiveHierarchyLayout';
 
-const nodeTypes = { objective: ObjectiveCard };
 const edgeTypes = { objective: ObjectiveEdgeLine };
 
 const cardWidth = 140;
@@ -67,7 +65,6 @@ export const ObjectiveTree = () => {
 						{...fixedBoardProps}
 						nodes={nodes}
 						edges={flow.edges}
-						nodeTypes={nodeTypes}
 						edgeTypes={edgeTypes}
 						nodesDraggable={false}
 						connectionLineComponent={HierarchyConnectionLine}
