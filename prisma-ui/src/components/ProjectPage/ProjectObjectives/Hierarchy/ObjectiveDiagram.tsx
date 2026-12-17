@@ -38,7 +38,7 @@ export const ObjectiveDiagram = () => {
 	);
 	const cardWidth = Math.max(0, columnWidth - 2 * columnPadding);
 
-	const [quickAdd, setQuickAdd] = useState<QuickAdd | null>(null);
+	const [quickAdd, setQuickAdd] = useState<(QuickAdd & { ordering: number }) | null>(null);
 	const [drag, setDrag] = useState<PositionedCard | null>(null);
 	const typeAt = (x: number) => {
 		const level = Math.floor((x + cardWidth / 2) / (columnWidth + columnGap));
@@ -162,14 +162,20 @@ export const ObjectiveDiagram = () => {
 									{isOpen ? (
 										<QuickAddObjective
 											type={type}
-											ordering={newOrdering(place)}
+											ordering={quickAdd.ordering}
 											onClose={() => setQuickAdd(null)}
 										/>
 									) : (
 										<button
 											type='button'
 											className='text-primary-resting hover:bg-primary-hover-alt pointer-events-auto flex h-10 w-full items-center gap-2 rounded-sm px-2 text-sm'
-											onClick={() => setQuickAdd({ level, place })}
+											onClick={() =>
+												setQuickAdd({
+													level,
+													place,
+													ordering: newOrdering(place),
+												})
+											}
 										>
 											<Icon data={add} size={16} />
 											Add objective

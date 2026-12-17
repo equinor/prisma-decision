@@ -26,6 +26,9 @@ const { layout, update } = vi.hoisted(() => ({
 
 vi.mock('@uidotdev/usehooks', () => ({ useMeasure: () => [null, { width: 696 }] }));
 vi.mock('./useObjectiveHierarchyLayout', () => ({ useObjectiveHierarchyLayout: () => layout }));
+vi.mock('./QuickAddObjective', () => ({
+	QuickAddObjective: ({ ordering }: { ordering: number }) => <output>{ordering}</output>,
+}));
 vi.mock('../../../../hooks/api/useUpdateObjective', () => ({
 	useUpdateObjective: () => ({ mutate: update }),
 }));
@@ -58,6 +61,21 @@ vi.mock('@xyflow/react', async importOriginal => ({
 }));
 
 afterEach(() => vi.useRealTimers());
+
+test('quick-add keeps its initial ordering when the new objective appears optimistically', () => {
+	const { rerender } = render(<ObjectiveDiagram />);
+	fireEvent.click(screen.getAllByRole('button', { name: 'Add objective' })[1]);
+	expect(screen.getByRole('status')).toHaveTextContent('1');
+
+	const original = layout.objectives;
+	layout.objectives = [...original, { ...original[0], id: 'b', ordering: 1 }];
+	try {
+		rerender(<ObjectiveDiagram />);
+		expect(screen.getByRole('status')).toHaveTextContent('1');
+	} finally {
+		layout.objectives = original;
+	}
+});
 
 test('edge selection stays with the project it belongs to', () => {
 	const store = createStore();
