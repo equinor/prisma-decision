@@ -287,7 +287,7 @@ describe('full issue forms', () => {
 				]).toContain('hidden'),
 			);
 			const scrim = document.querySelector(`[data-backdrop="${sheet.id}"]`);
-			expect(scrim).toHaveClass('bg-black/40');
+			expect(scrim).toHaveClass('bg-black/30', 'dark:bg-black/40');
 			if (!(scrim instanceof HTMLElement)) throw new Error('Missing sheet scrim');
 			await user.type(screen.getByRole('textbox', { name: 'Issue name' }), ' unsaved');
 			await user.click(scrim);
