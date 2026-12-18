@@ -43,6 +43,7 @@ public partial class AppDbContext : DbContext
     public DbSet<Strategy> Strategies => Set<Strategy>();
     public DbSet<StrategyOption> StrategyOptions => Set<StrategyOption>();
     public DbSet<Objective> Objectives => Set<Objective>();
+    public DbSet<ObjectiveEdge> ObjectiveEdges => Set<ObjectiveEdge>();
     public DbSet<ProjectRole> ProjectRoles => Set<ProjectRole>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Assessment> Assessments => Set<Assessment>();
@@ -77,6 +78,7 @@ public partial class AppDbContext : DbContext
         Strategy.OnModelConfiguring(modelBuilder);
         StrategyOption.OnModelConfiguring(modelBuilder);
         Objective.OnModelConfiguring(modelBuilder);
+        ObjectiveEdge.OnModelConfiguring(modelBuilder);
         ProjectRole.OnModelConfiguring(modelBuilder);
         User.OnModelConfiguring(modelBuilder);
         Assessment.OnModelConfiguring(modelBuilder);
@@ -123,6 +125,7 @@ public partial class AppDbContext : DbContext
         await OnNodeDeletedCleanupAsync(cancellationToken);
         await OnOutcomeDeletedCleanupAsync(cancellationToken);
         await OnOptionDeletedCleanupAsync(cancellationToken);
+        await OnObjectiveChangedCleanupAsync(cancellationToken);
         // invalidate before savechanges because save changes clears out the change tracker
         await InvalidateCacheAsync();
         return await base.SaveChangesAsync(cancellationToken);
@@ -215,6 +218,27 @@ public partial class AppDbContext : DbContext
 
             Edges.RemoveRange(tailEdgesToDelete);
         }
+    }
+
+    private async Task OnObjectiveChangedCleanupAsync(CancellationToken cancellationToken = default)
+    {
+        var deletedObjectiveIds = GetDeletedEntityIds<Objective>();
+        var retypedObjectiveIds = ChangeTracker.Entries<Objective>()
+            .Where(e => e.State == EntityState.Modified && e.Property(o => o.Type).IsModified
+                && e.Property(o => o.Type).OriginalValue != e.Property(o => o.Type).CurrentValue)
+            .Select(e => e.Entity.Id)
+            .ToList();
+        var affectedObjectiveIds = deletedObjectiveIds.Concat(retypedObjectiveIds).ToList();
+
+        if (affectedObjectiveIds.Count == 0)
+            return;
+
+        // An edge only fits between neighbouring levels, so a level change removes the edges of that objective
+        var edgesToDelete = await ObjectiveEdges
+            .Where(l => affectedObjectiveIds.Contains(l.ParentObjectiveId) || affectedObjectiveIds.Contains(l.ChildObjectiveId))
+            .ToListAsync(cancellationToken);
+
+        ObjectiveEdges.RemoveRange(edgesToDelete);
     }
 
     private async Task OnOutcomeDeletedCleanupAsync(CancellationToken cancellationToken = default)
