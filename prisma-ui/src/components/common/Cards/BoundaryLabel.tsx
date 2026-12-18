@@ -13,7 +13,7 @@ export const BoundaryLabel = ({ boundary, onChange }: BoundaryLabelProps) => {
 			variant={boundary === 'in' ? 'default' : 'outlined'}
 			className={
 				boundary === 'on'
-					? 'outline-dashed!'
+					? 'border-unassigned-border border border-dashed shadow-none'
 					: boundary === 'out'
 						? 'outline-none!'
 						: undefined

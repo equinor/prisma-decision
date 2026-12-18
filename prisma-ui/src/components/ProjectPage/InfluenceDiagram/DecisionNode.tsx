@@ -50,7 +50,7 @@ export const DecisionNode = ({ id, data, selected }: NodeProps<ReactFlowInfluenc
 				>
 					<IssueCardHeader>
 						<IssueCardMenu>
-							<IssueCardEditMenuItem dialog={false} />
+							<IssueCardEditMenuItem />
 							<IssueCardDeleteMenuItem />
 							<IssueCardPolicyTableMenuItem
 								onClick={() => setPolicyTableOpen(true)}

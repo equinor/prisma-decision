@@ -16,6 +16,7 @@ import {
 	ValueOfPerfectInformation,
 } from '../../../../validators';
 import { ProjectContext } from '../../ProjectContext';
+import { TestIssueEditor } from '../../../../test/TestIssueEditor';
 import { InfluenceDiagram } from '../InfluenceDiagram';
 
 export const diagramIssue = (name: string, type: Issue['type'], projectId = project.id): Issue => {
@@ -135,9 +136,11 @@ export const renderInfluenceDiagram = (
 		<Provider>
 			<QueryClientProvider client={queryClient}>
 				<ProjectContext value={selectedProject}>
-					<ReactFlowProvider>
-						<InfluenceDiagram />
-					</ReactFlowProvider>
+					<TestIssueEditor path='influence-diagram'>
+						<ReactFlowProvider>
+							<InfluenceDiagram />
+						</ReactFlowProvider>
+					</TestIssueEditor>
 				</ProjectContext>
 				<Toaster />
 			</QueryClientProvider>

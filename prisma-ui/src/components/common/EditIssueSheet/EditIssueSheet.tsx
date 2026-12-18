@@ -85,13 +85,19 @@ const IssueSheet = ({
 			onClose={onClose}
 			modal={dialog}
 			portal
-			backdrop={dialog ? <div className='bg-black/40' /> : false}
+			backdrop={
+				dialog ? (
+					<div className='top-16! left-[anchor(--dashboard_left)]! bg-black/30 dark:bg-black/40' />
+				) : (
+					false
+				)
+			}
 			preventBodyScroll={dialog}
 			hideOnInteractOutside={dialog && !deleteOpen}
 			hideOnEscape={!deleteOpen}
 			aria-label='Edit Issue'
 			data-no-dnd
-			className='nodrag nopan nowheel bg-background-default text-text-default pointer-events-auto fixed inset-y-0 right-0 z-50 flex h-dvh w-125 max-w-full flex-col shadow-xl outline-none'
+			className='nodrag nopan nowheel bg-background-default text-text-default pointer-events-auto fixed top-16 right-0 bottom-0 z-50 flex w-125 max-w-full flex-col shadow-xl outline-none'
 		>
 			<FormProvider {...form}>
 				<div className='flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4'>

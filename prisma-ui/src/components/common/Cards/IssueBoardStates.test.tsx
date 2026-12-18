@@ -11,6 +11,7 @@ import { existingIssue, project } from '../../../test/issueFixtures';
 import { canDndStartFrom } from '../../../utils/canDndStartFrom';
 import { Issue } from '../../../validators';
 import { ProjectContext } from '../../ProjectPage/ProjectContext';
+import { TestIssueEditor } from '../../../test/TestIssueEditor';
 import { TableView } from '../../ProjectPage/ProjectIssues/TableView/TableView';
 import { IssueCard, IssueCardContent, IssueCardStates } from './IssueCard';
 
@@ -60,7 +61,9 @@ const renderBoard = async (expand = true) => {
 		<Provider>
 			<QueryClientProvider client={queryClient}>
 				<ProjectContext value={project}>
-					<TableView />
+					<TestIssueEditor>
+						<TableView />
+					</TestIssueEditor>
 				</ProjectContext>
 				<Toaster />
 			</QueryClientProvider>
