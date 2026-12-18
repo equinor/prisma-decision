@@ -22,7 +22,7 @@ const allowed: Record<Key, readonly string[]> = {
 	node: ['beside', 'above', 'fan'],
 };
 const defaults: Record<Key, string> = {
-	variant: 'current',
+	variant: 'prototype',
 	reading: 'A2',
 	states: 'brackets',
 	node: 'beside',
