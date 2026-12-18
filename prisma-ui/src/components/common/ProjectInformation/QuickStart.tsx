@@ -1,5 +1,5 @@
 import { Button, CircularProgress, Dialog, Icon } from '@equinor/eds-core-react';
-import { Checkbox, Switch } from '@equinor/eds-core-react/next';
+import { Checkbox, Chip, Switch } from '@equinor/eds-core-react/next';
 import { close, send } from '@equinor/eds-icons';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useCreateQuickStartProject } from '../../../hooks/api/useCreateQuickStartProject';
@@ -115,6 +115,7 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 	const isBusy = isSending || isCreating || isChanging;
 	const chatDisabled = isBusy || !openingQuestion;
 	const hasUnsentInput = !!input.trim();
+	const showShortcuts = !response?.pending && !isSending && !!response?.shortcuts.length;
 	const conversationId = getConversationId(response?.state);
 	// Unfinished issues are included too; their card shows what is known so far.
 	const issues = new Map(
@@ -479,13 +480,6 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 									onApprove={approve}
 								/>
 							)}
-							{!response?.pending && !isSending && !!response?.shortcuts.length && (
-								<ShortcutChoices
-									shortcuts={response.shortcuts}
-									disabled={isBusy || hasUnsentInput}
-									onSend={sendMessage}
-								/>
-							)}
 							{resultInvalid && (
 								<p role='alert' className='text-sm'>
 									The collected information is incomplete, so the project cannot
@@ -496,46 +490,59 @@ const QuickStartWindow = ({ onClose }: { onClose: () => void }) => {
 						</div>
 					</div>
 
-					<form
-						className='border-t border-(color:--eds-border-non-interactive-neutral-muted) px-6 py-4'
-						onSubmit={e => {
-							e.preventDefault();
-							sendMessage();
-						}}
-					>
-						<div className='mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-(color:--eds-border-non-interactive-neutral-muted) bg-(--eds-background-input) px-4 py-2'>
-							<textarea
-								ref={inputRef}
-								value={input}
-								onChange={e => setInput(e.target.value)}
-								onKeyDown={e => {
-									if (e.key === 'Enter' && !e.shiftKey) {
-										e.preventDefault();
-										sendMessage();
+					<div>
+						{showShortcuts && (
+							<div className='px-6 pt-3'>
+								<div className='mx-auto w-full max-w-3xl'>
+									<ShortcutChoices
+										shortcuts={response.shortcuts}
+										disabled={isBusy || hasUnsentInput}
+										onSend={sendMessage}
+									/>
+								</div>
+							</div>
+						)}
+						<form
+							className={`px-6 py-4 ${showShortcuts ? '' : 'border-t border-(color:--eds-border-non-interactive-neutral-muted)'}`}
+							onSubmit={e => {
+								e.preventDefault();
+								sendMessage();
+							}}
+						>
+							<div className='mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-(color:--eds-border-non-interactive-neutral-muted) bg-(--eds-background-input) px-4 py-2'>
+								<textarea
+									ref={inputRef}
+									value={input}
+									onChange={e => setInput(e.target.value)}
+									onKeyDown={e => {
+										if (e.key === 'Enter' && !e.shiftKey) {
+											e.preventDefault();
+											sendMessage();
+										}
+									}}
+									rows={3}
+									disabled={chatDisabled}
+									placeholder={
+										response?.pending
+											? 'Describe a correction, or click Looks right...'
+											: response?.complete
+												? 'Ask a question or request a change...'
+												: 'Describe your project, stakeholders, objectives, issues...'
 									}
-								}}
-								rows={3}
-								disabled={chatDisabled}
-								placeholder={
-									response?.pending
-										? 'Describe a correction, or click Looks right...'
-										: response?.complete
-											? 'Ask a question or request a change...'
-											: 'Describe your project, stakeholders, objectives, issues...'
-								}
-								aria-label='Quick start message'
-								className='min-w-0 flex-1 resize-none bg-transparent p-1 outline-none'
-							/>
-							<Button
-								type='submit'
-								variant='ghost_icon'
-								disabled={!hasUnsentInput || chatDisabled}
-								aria-label='Send message'
-							>
-								<Icon data={send} />
-							</Button>
-						</div>
-					</form>
+									aria-label='Quick start message'
+									className='min-w-0 flex-1 resize-none bg-transparent p-1 outline-none'
+								/>
+								<Button
+									type='submit'
+									variant='ghost_icon'
+									disabled={!hasUnsentInput || chatDisabled}
+									aria-label='Send message'
+								>
+									<Icon data={send} />
+								</Button>
+							</div>
+						</form>
+					</div>
 				</div>
 				{hasPanel && (
 					<>
@@ -604,9 +611,9 @@ export const ShortcutChoices = ({
 			)}
 			<div className='flex flex-wrap gap-2'>
 				{shortcuts.map(shortcut => (
-					<Button
+					<Chip
 						key={shortcut.label}
-						variant={shortcut.extras.length ? 'contained' : 'outlined'}
+						variant={shortcut.extras.length ? 'default' : 'outlined'}
 						onClick={() =>
 							onSend(
 								[
@@ -620,7 +627,7 @@ export const ShortcutChoices = ({
 						disabled={disabled}
 					>
 						{shortcut.label}
-					</Button>
+					</Chip>
 				))}
 			</div>
 		</div>

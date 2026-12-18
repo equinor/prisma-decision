@@ -467,7 +467,7 @@ const ItemCard = ({
 				}
 			</CardLabel>
 		);
-		secondary = text('role', 'Role', stakeholder.role, { required: true });
+		secondary = text('role', 'Role', stakeholder.role, { required: true, multiline: true });
 	} else {
 		const strategy = card.item;
 		secondary = text('rationale', 'Rationale', strategy.rationale ?? '', { multiline: true });
@@ -562,11 +562,19 @@ const CardTextField = ({
 	const { register, reset, getValues, trigger, formState } = useForm({
 		values: { text: value },
 	});
-	if (!editable) return <p className='wrap-break-word'>{value}</p>;
+	// Long text ends in "…" so the cards keep a similar size; editing shows all of it.
+	const clamp = multiline ? 'line-clamp-3' : 'truncate';
+	if (!editable)
+		return (
+			<p className={cn('wrap-break-word', clamp)} title={value}>
+				{value}
+			</p>
+		);
 	return (
 		<InlineTextField
 			value={value || `Add ${label.toLowerCase()}`}
 			label={label}
+			className={clamp}
 			inputProps={register('text', {
 				validate: text => !required || !!text.trim() || `${label} is required`,
 			})}

@@ -32,6 +32,7 @@ import {
 } from '../utils/chatInterview';
 import { getDefaultProjectValues, getProjectFromIntake } from '../utils/projectDefaults';
 import { chatSectionPaths, getChatPageContext } from '../utils/chatPageContext';
+import { suggestShortcuts } from '../utils/chatShortcut';
 import { Project, projectSchema, type StakeholderMatrixEntry } from '../validators';
 
 const DEFAULT_PANEL_WIDTH = 384;
@@ -238,6 +239,18 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 	const issueReferences = new Map(
 		projectItems('issues', issues, savedProject?.id).map(issue => [issue.name, issue]),
 	);
+
+	const suggestShortcut = currentSection && suggestShortcuts[currentSection];
+	const shortcuts = [
+		...(suggestShortcut ? [suggestShortcut] : []),
+		...(activeInterview &&
+		activeInterview.stage !== 'complete' &&
+		(!currentSection || currentSection === activeInterview.stage)
+			? activeInterview.shortcuts
+			: []),
+	];
+	const showShortcuts =
+		shortcuts.length > 0 && !!initialQuestion && !chatDisabled && !activeInterview?.pending;
 
 	useEffect(() => {
 		if (open && initialQuestion && !chatDisabled) inputRef.current?.focus();
@@ -764,18 +777,6 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 								)}
 							</div>
 						)}
-					{activeInterview &&
-						activeInterview.stage !== 'complete' &&
-						!activeInterview.pending &&
-						!isBusy &&
-						(!currentSection || currentSection === activeInterview.stage) &&
-						activeInterview.shortcuts.length > 0 && (
-							<ShortcutChoices
-								shortcuts={activeInterview.shortcuts}
-								disabled={!!input.trim()}
-								onSend={sendMessage}
-							/>
-						)}
 					{projectToCreate && (creationFailed || updateFailed) && (
 						<div role='alert' className='flex flex-col items-start gap-2 text-sm'>
 							<p>
@@ -823,46 +824,57 @@ export const ChatPanel = ({ open, onClose }: ChatPanelProps) => {
 					)}
 					<div ref={bottomRef} />
 				</div>
-				<form
-					className='border-background-medium flex items-end gap-2 border-t p-3'
-					onSubmit={e => {
-						e.preventDefault();
-						sendMessage();
-					}}
-				>
-					<textarea
-						ref={inputRef}
-						value={input}
-						onChange={e => setInput(e.target.value)}
-						onKeyDown={e => {
-							if (e.key === 'Enter' && !e.shiftKey) {
-								e.preventDefault();
-								sendMessage();
-							}
+				<div>
+					{showShortcuts && (
+						<div className='px-3 pt-3'>
+							<ShortcutChoices
+								shortcuts={shortcuts}
+								disabled={!!input.trim()}
+								onSend={sendMessage}
+							/>
+						</div>
+					)}
+					<form
+						className={`border-background-medium flex items-end gap-2 p-3 ${showShortcuts ? '' : 'border-t'}`}
+						onSubmit={e => {
+							e.preventDefault();
+							sendMessage();
 						}}
-						rows={2}
-						disabled={!initialQuestion || chatDisabled}
-						placeholder={
-							activeInterview?.stage === 'complete'
-								? 'Stakeholders, objectives, issues and strategies are complete'
-								: currentSection || activeInterview
-									? 'What would you like to add or change here?'
-									: inNextStep
-										? 'Describe a change or say move to the stakeholder matrix...'
-										: 'Describe your project...'
-						}
-						aria-label='Chat message'
-						className='border-background-medium bg-background-default min-w-0 flex-1 resize-none rounded border p-2 text-sm'
-					/>
-					<Button
-						type='submit'
-						variant='ghost_icon'
-						disabled={!input.trim() || chatDisabled || !initialQuestion}
-						aria-label='Send message'
 					>
-						<Icon data={send} />
-					</Button>
-				</form>
+						<textarea
+							ref={inputRef}
+							value={input}
+							onChange={e => setInput(e.target.value)}
+							onKeyDown={e => {
+								if (e.key === 'Enter' && !e.shiftKey) {
+									e.preventDefault();
+									sendMessage();
+								}
+							}}
+							rows={2}
+							disabled={!initialQuestion || chatDisabled}
+							placeholder={
+								activeInterview?.stage === 'complete'
+									? 'Stakeholders, objectives, issues and strategies are complete'
+									: currentSection || activeInterview
+										? 'What would you like to add or change here?'
+										: inNextStep
+											? 'Describe a change or say move to the stakeholder matrix...'
+											: 'Describe your project...'
+							}
+							aria-label='Chat message'
+							className='border-background-medium bg-background-default min-w-0 flex-1 resize-none rounded border p-2 text-sm'
+						/>
+						<Button
+							type='submit'
+							variant='ghost_icon'
+							disabled={!input.trim() || chatDisabled || !initialQuestion}
+							aria-label='Send message'
+						>
+							<Icon data={send} />
+						</Button>
+					</form>
+				</div>
 			</div>
 		</aside>
 	);
