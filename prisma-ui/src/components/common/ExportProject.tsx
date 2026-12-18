@@ -4,6 +4,7 @@ import { download } from '@equinor/eds-icons';
 import { useGetEdges } from '../../hooks/api/useGetEdges';
 import { useGetIssues } from '../../hooks/api/useGetIssues';
 import { useGetObjectives } from '../../hooks/api/useGetObjectives';
+import { useGetObjectiveEdges } from '../../hooks/api/useGetObjectiveEdges';
 import { useGetPolicyTable } from '../../hooks/api/useGetPolicyTable';
 import { useGetProbabilityTables } from '../../hooks/api/useGetProbabilityTables';
 import { useGetRestrictionTables } from '../../hooks/api/useGetRestrictionTables';
@@ -18,6 +19,7 @@ import {
 	Edge,
 	Issue,
 	Objective,
+	ObjectiveEdge,
 	Project,
 	RestrictionTable,
 	StakeholderMatrixEntry,
@@ -31,6 +33,7 @@ export const ExportProject = ({ project, showLabel }: DownloadProjectJsonButtonP
 	const { issues } = useGetIssues();
 	const { edges } = useGetEdges();
 	const { objectives } = useGetObjectives();
+	const { objectiveEdges } = useGetObjectiveEdges();
 	const { data: probabilityTables } = useGetProbabilityTables();
 	const { data: utilityTables } = useGetUtilityTables();
 	const { restrictionTables } = useGetRestrictionTables();
@@ -43,6 +46,9 @@ export const ExportProject = ({ project, showLabel }: DownloadProjectJsonButtonP
 	const projectEdges = edges.filter(edge => edge.project_id === project.id);
 	const projectObjectives: Objective[] = objectives.filter(
 		objective => objective.project_id === project.id,
+	);
+	const projectObjectiveEdges: ObjectiveEdge[] = objectiveEdges.filter(
+		edge => edge.project_id === project.id,
 	);
 	const projectStrategies = strategies.filter(strategy => strategy.project_id === project.id);
 	const projectWhiteboardNodes = whiteboardNodes.filter(node => node.project_id === project.id);
@@ -66,6 +72,7 @@ export const ExportProject = ({ project, showLabel }: DownloadProjectJsonButtonP
 	const convertToJson = (data: {
 		projects: Project;
 		objectives: Objective[];
+		objective_edges: ObjectiveEdge[];
 		issues: Issue[];
 		edges: Edge[];
 		discrete_probabilities: DiscreteProbability[];
@@ -100,6 +107,7 @@ export const ExportProject = ({ project, showLabel }: DownloadProjectJsonButtonP
 					convertToJson({
 						projects: project,
 						objectives: projectObjectives,
+						objective_edges: projectObjectiveEdges,
 						issues: projectIssues,
 						edges: projectEdges,
 						discrete_probabilities: projectDiscreteProbabilities,

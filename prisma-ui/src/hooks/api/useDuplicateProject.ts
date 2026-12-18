@@ -18,6 +18,7 @@ export const useDuplicateProject = () => {
 			queryClient.refetchQueries({ queryKey: ['nodes'] });
 			queryClient.refetchQueries({ queryKey: ['edges'] });
 			queryClient.refetchQueries({ queryKey: ['objectives'] });
+			queryClient.refetchQueries({ queryKey: ['objective_edges'] });
 			queryClient.refetchQueries({ queryKey: ['probabilityTables'] });
 			queryClient.refetchQueries({ queryKey: ['utilityTables'] });
 			queryClient.refetchQueries({ queryKey: ['whiteboardNodes'] });
