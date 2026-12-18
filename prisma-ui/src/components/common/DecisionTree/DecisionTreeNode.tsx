@@ -4,6 +4,8 @@ import { useLocation } from 'react-router';
 import { isDecisionPathSelected } from '../../../hooks/useExpandedTreeNodes';
 import { useSelectedDecisionTreePath } from '../../../hooks/useSelectedDecisionTreePath';
 import { useSelectedProjectIssues } from '../../../hooks/useSelectedProjectIssues';
+import { cn } from '../../../utils/cn';
+import { getDiagramIssueBorderColor } from '../../../utils/getDiagramIssueBorderColor';
 import {
 	IssueCard,
 	IssueCardContent,
@@ -53,7 +55,13 @@ export const DecisionTreeNode = ({
 					</Fragment>
 				))}
 				<div className='h-full max-w-87.5 overflow-hidden'>
-					<IssueCard issue={issue} className='h-25' includeBorder selected={selected}>
+					<IssueCard
+						issue={issue}
+						className={cn(
+							'h-25 border-2',
+							getDiagramIssueBorderColor(issue.type, selected),
+						)}
+					>
 						<IssueCardHeader>
 							<IssueCardMenu>
 								<IssueCardEditMenuItem />

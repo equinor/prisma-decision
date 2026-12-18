@@ -26,10 +26,7 @@ export const RestrictionTable = ({
 	);
 
 	return (
-		<CardContainer
-			issueType={targetIssue.type}
-			className='border-background-medium! w-auto rounded-sm border-2 px-2 pt-1 pb-2'
-		>
+		<CardContainer className='border-background-medium w-auto border-2 pb-2'>
 			<div className='flex flex-col'>
 				<div className='flex items-center gap-1 pt-1 pb-2 pl-2'>
 					<h6 className='mr-auto pr-2 leading-6 font-medium'>{`${sourceIssue.name} to ${targetIssue.name} Restriction Table`}</h6>

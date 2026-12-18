@@ -1,7 +1,7 @@
 import { IssueType } from '../validators';
 import { cn } from './cn';
 
-export const getDiagramIssueBorderColor = (type: IssueType, selected: boolean) =>
+export const getDiagramIssueBorderColor = (type: IssueType, selected = false) =>
 	cn(
 		type === 'Decision' && (selected ? 'border-decision-selected' : 'border-decision-border'),
 		type === 'Uncertainty' &&

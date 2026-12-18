@@ -20,6 +20,7 @@ import { useHasInfluenceDiagramError } from '../../../hooks/useHasInfluenceDiagr
 import { Icon } from '@equinor/eds-core-react';
 import { warning_outlined } from '@equinor/eds-icons';
 import { cn } from '../../../utils/cn';
+import { getDiagramIssueBorderColor } from '../../../utils/getDiagramIssueBorderColor';
 import { ValueOfInformationChip } from '../../common/ValueOfInformation/ValueOfInformationChip';
 
 export const UncertaintyNode = ({ id, data, selected }: NodeProps<ReactFlowInfluenceNode>) => {
@@ -46,10 +47,11 @@ export const UncertaintyNode = ({ id, data, selected }: NodeProps<ReactFlowInflu
 				expandWidth={probabilityTableOpen}
 			>
 				<IssueCard
-					selected={selected}
-					includeBorder
 					issue={issue}
-					className='min-h-35!'
+					className={cn(
+						'min-h-35! border-2',
+						getDiagramIssueBorderColor(issue.type, selected),
+					)}
 					selectedState={selectedOutcome}
 					onClickState={option => {
 						toggleEvidence(option.id, issue.id);

@@ -1,5 +1,7 @@
 import { Button, Icon } from '@equinor/eds-core-react';
 import { close } from '@equinor/eds-icons';
+import { cn } from '../../../../utils/cn';
+import { getDiagramIssueBorderColor } from '../../../../utils/getDiagramIssueBorderColor';
 import { sortByCreatedAt } from '../../../../utils/sortByCreatedAt';
 import { Issue } from '../../../../validators';
 import { CardContainer } from '../../../common/Cards/CardContainer';
@@ -8,9 +10,7 @@ import { usePolicyTable } from './usePolicyTable';
 
 export const PolicyTable = ({ issue, selected, onClose }: PolicyTableProps) => (
 	<CardContainer
-		issueType={issue.type}
-		selected={selected}
-		className='w-auto rounded-sm border-2 px-2 pt-1 pb-2'
+		className={cn('w-auto border-2 pb-2', getDiagramIssueBorderColor(issue.type, selected))}
 	>
 		<div className='flex flex-col'>
 			<div className='flex items-center gap-1 pt-1 pb-2 pl-2'>
