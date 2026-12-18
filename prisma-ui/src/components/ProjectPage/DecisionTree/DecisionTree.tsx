@@ -6,12 +6,12 @@ import { useDecisionTree } from '../../../hooks/useDecisionTree';
 import { expandedDecisionTreeNodes } from '../../../hooks/useExpandedTreeNodes';
 import { useHasInfluenceDiagramError } from '../../../hooks/useHasInfluenceDiagramError';
 import { InvalidDiagramDialog } from '../../common/DecisionTree/InvalidDiagramDialog';
+import { TreeExpansionControls } from '../../common/DecisionTree/TreeExpansionControls';
 import { DraggableToolbar } from '../../common/DraggableToolbar/DraggableToolbar';
 import { useSelectedProject } from '../ProjectContext';
 import { ToolbarGroup, ToolbarSeparator } from '../../common/DraggableToolbar/Toolbar';
 import { ZoomControls } from '../../common/DraggableToolbar/ZoomControls';
 import { BarMetrics } from '../InfluenceDiagram/InfluenceDiagramToolbar';
-import { ExpandAllDecisionTreeNodes } from './ExpandAllDecisionTreeNodes';
 
 export const DecisionTree = () => {
 	const project = useSelectedProject();
@@ -36,10 +36,9 @@ export const DecisionTree = () => {
 				{hasValidationError && <InvalidDiagramDialog />}
 				<Background />
 				<DraggableToolbar aria-label='Decision tree toolbar'>
-					<ToolbarGroup aria-label='Decision tree controls'>
-						<ZoomControls />
-						<ExpandAllDecisionTreeNodes nodes={nodes} />
-					</ToolbarGroup>
+					<ZoomControls />
+					<ToolbarSeparator />
+					<TreeExpansionControls nodes={nodes} treeType='decision' />
 					<ToolbarSeparator />
 					<ToolbarGroup aria-label='Expected value metrics'>
 						<BarMetrics />
