@@ -12,7 +12,7 @@
             "stopAtEntry": false,
             "env": {
                 "ASPNETCORE_ENVIRONMENT": "Local",
-                "ASPNETCORE_URLS": "https://localhost:7075;http://localhost:7069"
+                "ASPNETCORE_URLS": "http://localhost:7075"
             },
             "console": "internalConsole"
         },
@@ -25,12 +25,23 @@
             "cwd": "${workspaceFolder}/prisma-api/solver",
             "python": "${command:python.interpreterPath}",
             "jinja": true
+        },
+        {
+            "name": "UI (Dev)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "npm run dev -- --open",
+            "cwd": "${workspaceFolder}/prisma-ui",
+            "env": {
+                "VITE_APP_PRISMA_API_URL": "http://localhost:7075"
+            }
         }
     ],
     "compounds": [
         {
-            "name": ".NET + FastAPI",
-            "configurations": [".NET API (Debug)", "FastAPI (Debug)"]
+            "name": "Prisma: Debug full stack",
+            "configurations": [".NET API (Debug)", "FastAPI (Debug)", "UI (Dev)"],
+            "stopAll": true
         }
     ]
 }
