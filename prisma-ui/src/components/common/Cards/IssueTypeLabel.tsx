@@ -1,5 +1,6 @@
 import { IssueType, issueTypes } from '../../../validators';
-import { issueTypeTones } from '../../../utils/issueTypeTones';
+import { cn } from '../../../utils/cn';
+import { getIssueLabelColor } from '../../../utils/getIssueLabelColor';
 import { IssueTypeIcon } from '../IssueTypeIcon';
 import { CardLabelMenu } from './CardLabelMenu';
 
@@ -16,8 +17,22 @@ export const IssueTypeLabel = ({
 		value={type}
 		options={issueTypes}
 		onChange={onChange}
-		tone={issueTypeTones[type]}
-		className='text-(--eds-color-text-neutral-subtle)!'
+		tone='neutral'
+		className={cn(
+			getIssueLabelColor(type),
+			onChange && {
+				'hover:bg-decision-highlight aria-expanded:bg-decision-highlight aria-expanded:inset-ring-decision-selected':
+					type === 'Decision',
+				'hover:bg-uncertainty-highlight aria-expanded:bg-uncertainty-highlight aria-expanded:inset-ring-uncertainty-selected':
+					type === 'Uncertainty',
+				'hover:bg-utility-highlight aria-expanded:bg-utility-highlight aria-expanded:inset-ring-utility-selected':
+					type === 'Utility',
+				'hover:bg-fact-highlight aria-expanded:bg-fact-highlight aria-expanded:inset-ring-fact-selected':
+					type === 'Fact',
+				'hover:bg-unassigned-highlight aria-expanded:bg-unassigned-highlight aria-expanded:inset-ring-unassigned-selected hover:inset-ring-(--eds-border-interactive-neutral-muted-hover)':
+					type === 'Unassigned',
+			},
+		)}
 	>
 		<IssueTypeIcon type={type} />
 		{type}

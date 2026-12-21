@@ -1,4 +1,5 @@
-import { Button, Icon, Tooltip } from '@equinor/eds-core-react';
+import { Button, Icon } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { check_circle_outlined, mood_happy, mood_neutral, mood_very_sad } from '@equinor/eds-icons';
 import { useGetSignUser } from '../../../hooks/api/useGetSignUser';
 import { useUpdateAssessment } from '../../../hooks/api/useUpdateAssessment';

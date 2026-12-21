@@ -71,7 +71,7 @@ export const DecisionLane = ({
 					className={cn(
 						'flex flex-1 items-start overflow-auto rounded-sm p-2',
 						decisionType === 'Focus'
-							? 'bg-(--eds-color-bg-warning-canvas)'
+							? 'bg-decision'
 							: 'bg-(--eds-color-bg-neutral-canvas)',
 					)}
 				>

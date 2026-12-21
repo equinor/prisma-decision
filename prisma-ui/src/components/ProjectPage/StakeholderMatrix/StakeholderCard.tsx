@@ -1,6 +1,6 @@
 import { Feedback } from '@dnd-kit/dom';
 import { useDraggable } from '@dnd-kit/react';
-import { Tooltip } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { useState } from 'react';
 import { cn } from '../../../utils/cn';
 import type { StakeholderMatrixEntry } from '../../../validators';

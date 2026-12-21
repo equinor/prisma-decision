@@ -14,6 +14,8 @@ public class Objective : AuditableEntity, IBaseEntity<Guid>, IEntityHandlingPoli
     public string Description { get; set; } = string.Empty;
     public int Ordering { get; set; }
     public Project? Project { get; set; }
+    public ICollection<ObjectiveEdge> ChildEdges { get; set; } = new List<ObjectiveEdge>();
+    public ICollection<ObjectiveEdge> ParentEdges { get; set; } = new List<ObjectiveEdge>();
     [NotMapped]
     public TransferBehavior IsTransferable => TransferBehavior.Transferable;
     public static void OnModelConfiguring(ModelBuilder modelBuilder)
@@ -33,6 +35,16 @@ public class Objective : AuditableEntity, IBaseEntity<Guid>, IEntityHandlingPoli
             entity.Property(e => e.Name).HasMaxLength(DomainConstants.MaxShortStringLength);
             entity.Property(e => e.Type).HasMaxLength(DomainConstants.MaxShortStringLength);
             entity.Property(e => e.Description).HasMaxLength(DomainConstants.MaxLongStringLength);
+
+            entity.HasMany(e => e.ChildEdges)
+                .WithOne(e => e.ParentObjective)
+                .HasForeignKey(e => e.ParentObjectiveId)
+                .OnDelete(DeleteBehavior.NoAction); // deleted in cleanup
+
+            entity.HasMany(e => e.ParentEdges)
+                .WithOne(e => e.ChildObjective)
+                .HasForeignKey(e => e.ChildObjectiveId)
+                .OnDelete(DeleteBehavior.NoAction); // deleted in cleanup
         });
     }
 }

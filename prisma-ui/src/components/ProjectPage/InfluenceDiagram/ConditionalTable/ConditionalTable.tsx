@@ -1,5 +1,4 @@
-import { Tooltip } from '@equinor/eds-core-react';
-import { TextField } from '@equinor/eds-core-react/next';
+import { TextField, Tooltip } from '@equinor/eds-core-react/next';
 import { ComponentProps, createContext, ReactNode, use, useEffect, useState } from 'react';
 import { cn } from '../../../../utils/cn';
 import { ParentTypeIndicator } from '../../../common/ParentTypeIndicator';
@@ -105,12 +104,12 @@ const NumberCell = ({ id, value, onCommit, ...props }: NumberCellProps) => {
 	const restricted = use(RestrictedCellsContext).includes(id);
 	return (
 		<td className='text-right'>
-			<Tooltip
-				title='Disabled by a restriction on a parent edge.'
-				placement='top'
-				disabled={!restricted}
-			>
-				<div>
+			<div className='grid grid-cols-1'>
+				<Tooltip
+					title='Disabled by a restriction on a parent edge.'
+					placement='top'
+					disabled={!restricted}
+				>
 					<TextField
 						{...props}
 						type='number'
@@ -130,8 +129,8 @@ const NumberCell = ({ id, value, onCommit, ...props }: NumberCellProps) => {
 							if (parsedValue !== value) onCommit(parsedValue);
 						}}
 					/>
-				</div>
-			</Tooltip>
+				</Tooltip>
+			</div>
 		</td>
 	);
 };

@@ -71,6 +71,7 @@ public static class ProjectMappingExtensions
             Users = entity.ProjectRoles.ToOutgoingDtos(),
             strategies = entity.Strategies.ToOutgoingDtos(),
             objectives = entity.Objectives.ToOutgoingDtos(),
+            ObjectiveEdges = entity.ObjectiveEdges.ToOutgoingDtos(),
             Issues = entity.Issues.ToOutgoingDtos(),
             Edges = entity.Edges.ToOutgoingDtos(),
             BoardNodes = entity.BoardNodes.ToOutgoingDtos(),

@@ -1,4 +1,5 @@
-import { Button, Icon, Tooltip } from '@equinor/eds-core-react';
+import { Button, Icon } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { cut } from '@equinor/eds-icons';
 import { Handle, Position } from '@xyflow/react';
 

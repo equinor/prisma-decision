@@ -17,6 +17,7 @@ public class Project : AuditableEntity, IBaseEntity<Guid>, IEntityHandlingPolicy
 
     public ICollection<ProjectRole> ProjectRoles { get; set; } = new List<ProjectRole>();
     public ICollection<Objective> Objectives { get; set; } = new List<Objective>();
+    public ICollection<ObjectiveEdge> ObjectiveEdges { get; set; } = new List<ObjectiveEdge>();
     public ICollection<Strategy> Strategies { get; set; } = new List<Strategy>();
     public ICollection<Issue> Issues { get; set; } = new List<Issue>();
     public ICollection<Node> Nodes { get; set; } = new List<Node>();
@@ -52,6 +53,11 @@ public class Project : AuditableEntity, IBaseEntity<Guid>, IEntityHandlingPolicy
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasMany(e => e.Objectives)
+                .WithOne(e => e.Project)
+                .HasForeignKey(e => e.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasMany(e => e.ObjectiveEdges)
                 .WithOne(e => e.Project)
                 .HasForeignKey(e => e.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);

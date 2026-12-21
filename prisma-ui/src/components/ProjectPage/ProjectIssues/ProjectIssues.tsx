@@ -30,7 +30,7 @@ export const ProjectIssues = () => {
 					{isBoardView && (
 						<>
 							<ToggleExpandAll issueIds={issueIds} />
-							<div className='border-background-medium w-100 max-w-[40vw] rounded-sm border'>
+							<div className='w-100 max-w-[40vw]'>
 								<SegmentedSelector
 									label='Board focus'
 									name='issuesBoardFocus'
