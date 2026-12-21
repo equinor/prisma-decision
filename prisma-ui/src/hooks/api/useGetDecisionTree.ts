@@ -2,26 +2,36 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useCallback } from 'react';
 import { apiClient } from '../../api';
 import { useHasInfluenceDiagramError } from '../useHasInfluenceDiagramError';
+import { useInferenceMode } from '../useInferenceMode';
 
 export type DecisionPath = string[];
 
-export const getDecisionTreeQueryKey = (projectId: string, paths: DecisionPath[] = []) =>
-	['decisionTree', projectId, paths] as const;
+export const getDecisionTreeQueryKey = (
+	projectId: string,
+	paths: DecisionPath[] = [],
+	enforceNoForgetting = false,
+) => ['decisionTree', projectId, paths, enforceNoForgetting] as const;
 
-export const fetchDecisionTree = async (projectId: string, paths: DecisionPath[]) => {
+export const fetchDecisionTree = async (
+	projectId: string,
+	paths: DecisionPath[],
+	enforceNoForgetting = false,
+) => {
 	const res = await apiClient.post<DecisionTree>(
 		`/structure/${projectId}/partial_decision_tree/v3`,
 		paths,
+		{ params: { enforce_no_forgetting: enforceNoForgetting } },
 	);
 	return res.data;
 };
 
 export const useGetDecisionTree = (projectId: string, paths: DecisionPath[] = []) => {
 	const { hasError: hasValidationError } = useHasInfluenceDiagramError();
+	const { enforceNoForgetting } = useInferenceMode();
 	const { data, ...rest } = useQuery({
-		queryKey: getDecisionTreeQueryKey(projectId, paths),
+		queryKey: getDecisionTreeQueryKey(projectId, paths, enforceNoForgetting),
 		placeholderData: keepPreviousData,
-		queryFn: async () => fetchDecisionTree(projectId!, paths),
+		queryFn: async () => fetchDecisionTree(projectId!, paths, enforceNoForgetting),
 		retry: false,
 		enabled: !hasValidationError,
 		meta: {
@@ -38,10 +48,11 @@ export const useGetDecisionTree = (projectId: string, paths: DecisionPath[] = []
 export const usePrefetchDecisionTree = () => {
 	const queryClient = useQueryClient();
 	const { hasError: hasValidationError } = useHasInfluenceDiagramError();
+	const { enforceNoForgetting } = useInferenceMode();
 	return useCallback(
 		(projectId: string, paths: DecisionPath[]) => {
 			if (hasValidationError) return;
-			const queryKey = getDecisionTreeQueryKey(projectId, paths);
+			const queryKey = getDecisionTreeQueryKey(projectId, paths, enforceNoForgetting);
 			const queryState = queryClient.getQueryState(queryKey);
 
 			if (queryState?.fetchStatus === 'fetching' || queryClient.getQueryData(queryKey)) {
@@ -50,14 +61,14 @@ export const usePrefetchDecisionTree = () => {
 
 			queryClient.prefetchQuery({
 				queryKey,
-				queryFn: () => fetchDecisionTree(projectId, paths),
+				queryFn: () => fetchDecisionTree(projectId, paths, enforceNoForgetting),
 				retry: false,
 				meta: {
 					errorMessage: 'Failed to fetch decision tree',
 				},
 			});
 		},
-		[hasValidationError, queryClient],
+		[enforceNoForgetting, hasValidationError, queryClient],
 	);
 };
 export type DecisionTree =

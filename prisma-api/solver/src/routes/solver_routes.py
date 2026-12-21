@@ -17,6 +17,7 @@ from src.dtos.value_of_information_dtos import ValueOfPerfectInformationDto
 
 router = APIRouter(tags=["solvers"])
 
+
 @router.post("/solvers/project/{project_id}/margins")
 async def get_margins_for_project(
     project_id: uuid.UUID,
@@ -24,11 +25,17 @@ async def get_margins_for_project(
     edges: list[EdgeOutgoingDto],
     discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = [],
     discrete_utilities: list[DiscreteUtilityOutgoingDto] = [],
+    enforce_no_forgetting: bool = False,
     solver_service: SolverService = Depends(get_solver_service),
 ) -> dict[str, list[MarginTableRowDto]]:
     return await solver_service.get_margins_pyagrum(
-        issues, edges, discrete_probabilities, discrete_utilities
+        issues,
+        edges,
+        discrete_probabilities,
+        discrete_utilities,
+        enforce_no_forgetting=enforce_no_forgetting,
     )
+
 
 @router.post("/solvers/project/{project_id}/export")
 async def export_pyagrum_model_for_project(
@@ -53,10 +60,15 @@ async def get_optimal_decisions_for_project_from_dtos(
     edges: list[EdgeOutgoingDto],
     discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = [],
     discrete_utilities: list[DiscreteUtilityOutgoingDto] = [],
+    enforce_no_forgetting: bool = False,
     solver_service: SolverService = Depends(get_solver_service),
 ) -> SolutionDto:
     return await solver_service.find_optimal_decision_pyagrum_from_dtos(
-        issues, edges, discrete_probabilities, discrete_utilities
+        issues,
+        edges,
+        discrete_probabilities,
+        discrete_utilities,
+        enforce_no_forgetting=enforce_no_forgetting,
     )
 
 
@@ -69,6 +81,7 @@ async def get_value_of_perfect_information_for_project(
     discrete_probabilities: Optional[list[DiscreteProbabilityOutgoingDto]] = None,
     discrete_utilities: Optional[list[DiscreteUtilityOutgoingDto]] = None,
     evidence: Optional[list[uuid.UUID]] = None,
+    enforce_no_forgetting: bool = False,
     solver_service: SolverService = Depends(get_solver_service),
     lock_manager: ProjectQueueManager = Depends(get_project_lock_manager),
 ) -> list[ValueOfPerfectInformationDto]:
@@ -80,6 +93,7 @@ async def get_value_of_perfect_information_for_project(
             edges=edges,
             discrete_probabilities=discrete_probabilities or [],
             discrete_utilities=discrete_utilities or [],
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
 
@@ -90,11 +104,17 @@ async def get_optimal_decisions_for_project_with_evidence(
     discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = [],
     discrete_utilities: list[DiscreteUtilityOutgoingDto] = [],
     evidence: list[EvidenceIncomingDto] = [],
+    enforce_no_forgetting: bool = False,
     solver_service: SolverService = Depends(get_solver_service),
 ) -> list[EvidenceOutgoingDto]:
     evidence_state_ids = [e.state_ids for e in evidence]
     results: list[Optional[float]] = await solver_service.get_MEU_given_evidence(
-        issues, edges, discrete_probabilities, discrete_utilities, evidence_state_ids
+        issues,
+        edges,
+        discrete_probabilities,
+        discrete_utilities,
+        evidence_state_ids,
+        enforce_no_forgetting=enforce_no_forgetting,
     )
     # decision_solutions[0].mean is the expected utility for the first optimal decision, i.e. the root node which represents the expected utility for the model
     populated_evidence = [
@@ -134,12 +154,18 @@ async def get_optimal_decisions_for_project_as_tree_tmp(
     edges: list[EdgeOutgoingDto],
     discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = [],
     discrete_utilities: list[DiscreteUtilityOutgoingDto] = [],
+    enforce_no_forgetting: bool = False,
     solver_service: SolverService = Depends(get_solver_service),
     lock_manager: ProjectQueueManager = Depends(get_project_lock_manager),
 ):
     async with lock_manager.acquire_project_lock(project_id):
         return await solver_service.get_decision_tree_for_optimal_decisions(
-            project_id, issues, edges, discrete_probabilities, discrete_utilities
+            project_id,
+            issues,
+            edges,
+            discrete_probabilities,
+            discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
 
@@ -150,12 +176,18 @@ async def get_optimal_decisions_for_project_as_tree_tmp_from_dtos(
     edges: list[EdgeOutgoingDto],
     discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = [],
     discrete_utilities: list[DiscreteUtilityOutgoingDto] = [],
+    enforce_no_forgetting: bool = False,
     solver_service: SolverService = Depends(get_solver_service),
     lock_manager: ProjectQueueManager = Depends(get_project_lock_manager),
 ):
     async with lock_manager.acquire_project_lock(project_id):
         return await solver_service.get_decision_tree_for_optimal_decisions_from_dtos(
-            project_id, issues, edges, discrete_probabilities, discrete_utilities
+            project_id,
+            issues,
+            edges,
+            discrete_probabilities,
+            discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
 
@@ -167,12 +199,19 @@ async def get_optimal_decisions_for_project_as_tree_tmp_from_dtos_v3(
     discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = [],
     discrete_utilities: list[DiscreteUtilityOutgoingDto] = [],
     paths: list[list[uuid.UUID]] = [],
+    enforce_no_forgetting: bool = False,
     solver_service: SolverService = Depends(get_solver_service),
     lock_manager: ProjectQueueManager = Depends(get_project_lock_manager),
 ):
     async with lock_manager.acquire_project_lock(project_id):
         return await solver_service.get_decision_tree_for_optimal_decisions_from_dtos_by_constructing_paths(
-            project_id, issues, edges, discrete_probabilities, discrete_utilities, paths
+            project_id,
+            issues,
+            edges,
+            discrete_probabilities,
+            discrete_utilities,
+            paths,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
 
@@ -184,6 +223,7 @@ async def get_policy_table_for_project(
     discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = [],
     discrete_utilities: list[DiscreteUtilityOutgoingDto] = [],
     evidence: Optional[EvidenceIncomingDto] = None,
+    enforce_no_forgetting: bool = False,
     solver_service: SolverService = Depends(get_solver_service),
     lock_manager: ProjectQueueManager = Depends(get_project_lock_manager),
 ) -> list[PolicyTableRowDto]:
@@ -195,4 +235,5 @@ async def get_policy_table_for_project(
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
             evidence=evidence_state_ids,
+            enforce_no_forgetting=enforce_no_forgetting,
         )

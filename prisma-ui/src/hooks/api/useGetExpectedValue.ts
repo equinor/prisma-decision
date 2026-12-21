@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../api';
 import { useHasInfluenceDiagramError } from '../useHasInfluenceDiagramError';
 import { SolutionEvidenceResponse } from '../../validators';
+import { useInferenceMode } from '../useInferenceMode';
 
 export const useGetExpectedValue = (
 	evidence: SolutionEvidenceResponse[],
@@ -9,15 +10,17 @@ export const useGetExpectedValue = (
 	allowEmptyStateIds?: boolean,
 ) => {
 	const { hasError: hasValidationError } = useHasInfluenceDiagramError();
+	const { enforceNoForgetting } = useInferenceMode();
 	const hasEvidence = evidence.some(item => item.state_ids.length > 0);
 	const runBaseEvidence = allowEmptyStateIds && evidence.length > 0;
 	const { data, ...rest } = useQuery({
-		queryKey: ['solution', projectId, evidence],
+		queryKey: ['solution', projectId, evidence, enforceNoForgetting],
 		placeholderData: keepPreviousData,
 		queryFn: async () => {
 			const res = await apiClient.post<SolutionEvidenceResponse[]>(
 				`/solvers/project/${projectId}/with_evidence`,
 				evidence,
+				{ params: { enforce_no_forgetting: enforceNoForgetting } },
 			);
 			return res.data;
 		},

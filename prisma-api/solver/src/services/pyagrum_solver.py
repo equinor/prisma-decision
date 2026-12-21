@@ -2,6 +2,7 @@ import json
 import uuid
 import numpy as np
 import pyagrum as gum  # type: ignore
+from pyagrum import influence_diagram
 import xarray as xr
 from pydantic import BaseModel
 from pathlib import Path
@@ -37,23 +38,25 @@ _COMBINED_UTILITY_NODE_NAME = "combined_utility"
 
 # run for each optimal solution
 
+
 class ParsedTensor(BaseModel):
     states: list[str]
     value: float
 
+
 class PyagrumSolver:
     def __init__(self):
         self.node_lookup: dict[str, int] = {}
-        self.diagram = gum.InfluenceDiagram()
+        self.diagram = influence_diagram.InfluenceDiagram()
         self.issues: list[IssueOutgoingDto] = []
         self.edges: list[EdgeOutgoingDto] = []
         self.discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = []
         self.discrete_utilities: list[DiscreteUtilityOutgoingDto] = []
-        self.ie: Optional[gum.ShaferShenoyLIMIDInference] = None
+        self.ie: Optional[influence_diagram.ShaferShenoyLIMIDInference] = None
         self.partial_order: Optional[list[uuid.UUID]] = None
 
     def _reset_diagram(self):
-        self.diagram = gum.InfluenceDiagram()
+        self.diagram = influence_diagram.InfluenceDiagram()
 
     def add_to_lookup(self, issue: IssueOutgoingDto, node_id: int) -> None:
         self.node_lookup[issue.id.__str__()] = node_id
@@ -88,6 +91,7 @@ class PyagrumSolver:
 
     def _get_all_options_combinations(self) -> list[list[str]]:
         from itertools import product
+
         all_options: list[list[str]] = []
         for issue in self.issues:
             if issue.type == Type.DECISION.value and issue.decision is not None:
@@ -172,19 +176,21 @@ class PyagrumSolver:
         return [state for state in states if str(state.id) == state_id][0]
 
     def _pyagrum_optimal_decision_argmax(
-        self, ie: gum.ShaferShenoyLIMIDInference, decision_issue_id: str
+        self, ie: influence_diagram.ShaferShenoyLIMIDInference, decision_issue_id: str
     ) -> list[dict[str, int]]:
         return ie.optimalDecision(decision_issue_id).argmax()[0]  # type: ignore
 
     def _pyagrum_get_mean_utility(
-        self, ie: gum.ShaferShenoyLIMIDInference, node_name: str
+        self, ie: influence_diagram.ShaferShenoyLIMIDInference, node_name: str
     ) -> float:
         return ie.meanVar(node_name)["mean"]  # type: ignore
 
     def _pyagrum_get_node_labels(self, node_identifier: str | int) -> tuple[str, ...]:
         return self.diagram.variable(node_identifier).labels()  # type: ignore
 
-    def get_optimal_decisions(self, ie: gum.ShaferShenoyLIMIDInference, decision_issue_id: str):
+    def get_optimal_decisions(
+        self, ie: influence_diagram.ShaferShenoyLIMIDInference, decision_issue_id: str
+    ):
         pyagrum_result: list[dict[str, int]] = self._pyagrum_optimal_decision_argmax(
             ie, decision_issue_id
         )
@@ -216,10 +222,13 @@ class PyagrumSolver:
             mean=self._pyagrum_get_mean_utility(ie, decision_issue_id),
         )
 
-    def get_solution(self, ie: gum.ShaferShenoyLIMIDInference, decisions: list[str]) -> SolutionDto:
+    def get_solution(
+        self, ie: influence_diagram.ShaferShenoyLIMIDInference, decisions: list[str]
+    ) -> SolutionDto:
         return SolutionDto(
             decision_solutions=[self.get_optimal_decisions(ie, x) for x in decisions]
         )
+
     def get_margins(self) -> dict[str, list[MarginTableRowDto]]:
         margins: dict[str, list[MarginTableRowDto]] = {}
         if self.ie is None:
@@ -234,10 +243,12 @@ class PyagrumSolver:
             for combination in parent_combinations:
                 self.set_evidence(self.ie, list(combination))
                 margin = self.ie.posterior(issue.id.__str__())
-                margins[f"{issue.id.__str__()} | {'_'.join(list(combination))}"] = self._parse_margin_tensor(issue.id.__str__(), margin, list(combination))
+                margins[f"{issue.id.__str__()} | {'_'.join(list(combination))}"] = (
+                    self._parse_margin_tensor(issue.id.__str__(), margin, list(combination))
+                )
         return margins  # type: ignore
-    
-    def get_inference(self) -> gum.ShaferShenoyLIMIDInference:
+
+    def get_inference(self) -> influence_diagram.ShaferShenoyLIMIDInference:
         if self.ie is None:
             raise RuntimeError(
                 "Inference engine has not been initialized. Call build_inference_engine or find_optimal_decisions first."
@@ -255,8 +266,9 @@ class PyagrumSolver:
         return self.partial_order
 
     async def add_no_forgetting_assumption_using_partial_order(
-        self, ie: gum.ShaferShenoyLIMIDInference
+        self, ie: influence_diagram.ShaferShenoyLIMIDInference
     ) -> None:
+        # ie.setImplicitNoForgetting(True)
         partial_order = await self.get_partial_order()
         decision_ids = {issue.id for issue in self.issues if issue.type == Type.DECISION.value}
         partial_order_decisions = [x for x in partial_order if x in decision_ids]
@@ -269,14 +281,16 @@ class PyagrumSolver:
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
         additional_arcs: Optional[list[tuple[uuid.UUID, uuid.UUID]]] = None,
-    ) -> gum.ShaferShenoyLIMIDInference:
+        enforce_no_forgetting: bool = False,
+    ) -> influence_diagram.ShaferShenoyLIMIDInference:
         self.build_influence_diagram(issues, edges, discrete_probabilities, discrete_utilities)
         for tail_issue_id, head_issue_id in additional_arcs or []:
             self.add_edge_by_issue_ids(tail_issue_id, head_issue_id)
 
-        self.ie = gum.ShaferShenoyLIMIDInference(self.diagram)
+        self.ie = influence_diagram.ShaferShenoyLIMIDInference(self.diagram)
 
-        if not self.ie.isSolvable():
+        print(enforce_no_forgetting)
+        if enforce_no_forgetting:
             # try adding no forgetting assumption for decision nodes in the partial order
             await self.add_no_forgetting_assumption_using_partial_order(self.ie)
 
@@ -294,6 +308,7 @@ class PyagrumSolver:
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
         additional_arcs: Optional[list[tuple[uuid.UUID, uuid.UUID]]] = None,
         evidence: Optional[list[uuid.UUID]] = None,
+        enforce_no_forgetting: bool = False,
     ) -> float:
         inference_engine = await self.build_inference_engine(
             issues=issues,
@@ -301,6 +316,7 @@ class PyagrumSolver:
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
             additional_arcs=additional_arcs,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
         if evidence:
             self.set_evidence(inference_engine, [str(state_id) for state_id in evidence])
@@ -317,8 +333,16 @@ class PyagrumSolver:
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
         additional_arcs: list[tuple[uuid.UUID, uuid.UUID]] = [],
+        enforce_no_forgetting: bool = False,
     ) -> SolutionDto:
-        await self.build_inference_engine(issues, edges, discrete_probabilities, discrete_utilities, additional_arcs)
+        await self.build_inference_engine(
+            issues,
+            edges,
+            discrete_probabilities,
+            discrete_utilities,
+            additional_arcs,
+            enforce_no_forgetting,
+        )
         partial_order = await self.get_partial_order()
         solution = self.get_solution(
             self.get_inference(),
@@ -338,9 +362,15 @@ class PyagrumSolver:
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
         additional_arcs: list[tuple[uuid.UUID, uuid.UUID]] = [],
+        enforce_no_forgetting: bool = False,
     ) -> list[SolutionDto]:
         ie = await self.build_inference_engine(
-            issues, edges, discrete_probabilities, discrete_utilities, additional_arcs
+            issues,
+            edges,
+            discrete_probabilities,
+            discrete_utilities,
+            additional_arcs,
+            enforce_no_forgetting,
         )
         solutions: list[SolutionDto] = []
         partial_order = await self.get_partial_order()
@@ -365,9 +395,15 @@ class PyagrumSolver:
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
         additional_arcs: list[tuple[uuid.UUID, uuid.UUID]] = [],
         evidence: list[list[uuid.UUID]] = [],
+        enforce_no_forgetting: bool = False,
     ) -> list[Optional[float]]:
         ie = await self.build_inference_engine(
-            issues, edges, discrete_probabilities, discrete_utilities, additional_arcs
+            issues,
+            edges,
+            discrete_probabilities,
+            discrete_utilities,
+            additional_arcs,
+            enforce_no_forgetting,
         )
         MEUs: list[Optional[float]] = []
         for evidence_item in evidence:
@@ -377,7 +413,7 @@ class PyagrumSolver:
         return MEUs
 
     # method for adding evidence to the inference engine, takes a list of state_id, method internally finds the corresponding issue and state, then adds the evidence to the inference engine
-    def set_evidence(self, ie: gum.ShaferShenoyLIMIDInference, state_ids: list[str]):
+    def set_evidence(self, ie: influence_diagram.ShaferShenoyLIMIDInference, state_ids: list[str]):
         ie.eraseAllEvidence()  # type: ignore
         evidence: dict[int, str] = {}
         for state_id in state_ids:
@@ -462,9 +498,7 @@ class PyagrumSolver:
 
         self.diagram.addArc(tail_id, head_id)  # type: ignore
 
-    def add_edge_by_issue_ids(
-        self, tail_issue_id: uuid.UUID, head_issue_id: uuid.UUID
-    ) -> None:
+    def add_edge_by_issue_ids(self, tail_issue_id: uuid.UUID, head_issue_id: uuid.UUID) -> None:
         tail_id = self.node_lookup[str(tail_issue_id)]
         head_id = self.node_lookup[str(head_issue_id)]
         self.diagram.addArc(tail_id, head_id)  # type: ignore
@@ -619,9 +653,7 @@ class PyagrumSolver:
             else xr.DataArray(
                 [0.0],
                 dims=[DiscreteUtilityArrayManager.VALUE_METRICS_DIM],
-                coords={
-                    DiscreteUtilityArrayManager.VALUE_METRICS_DIM: [str(value_metric_id)]
-                },
+                coords={DiscreteUtilityArrayManager.VALUE_METRICS_DIM: [str(value_metric_id)]},
                 name=DiscreteUtilityArrayManager.UTILITY_GRID_NAME,
             )
         )
@@ -660,9 +692,7 @@ class PyagrumSolver:
         for indexes in product(*(range(len(states)) for states in parent_states)):
             assignment = {
                 dimension: parent_states[index][state_index]
-                for index, (dimension, state_index) in enumerate(
-                    zip(parent_dimensions, indexes)
-                )
+                for index, (dimension, state_index) in enumerate(zip(parent_dimensions, indexes))
             }
             self.diagram.utility(combined_node_id)[assignment] = float(  # type: ignore
                 combined_values[indexes + (0,)]
@@ -694,8 +724,7 @@ class PyagrumSolver:
         optimal_decision_tensor = ie.optimalDecision(decision_issue_id)  # type: ignore
         policies = self._parse_policy_tensor(decision_issue_id, optimal_decision_tensor)
         decision_parent_state_ids = [
-            self._pyagrum_get_node_labels(parent_id)
-            for parent_id in decision_parents
+            self._pyagrum_get_node_labels(parent_id) for parent_id in decision_parents
         ]
         for state_ids in product(*decision_parent_state_ids):
             self.set_evidence(ie, list(state_ids))
@@ -712,8 +741,7 @@ class PyagrumSolver:
                 if evidence_state_ids.issubset(entry.parent_state_ids)
             }
             policies = [
-                replacements.get(tuple(entry.parent_state_ids), entry)
-                for entry in policies
+                replacements.get(tuple(entry.parent_state_ids), entry) for entry in policies
             ]
         return policies
 
@@ -784,26 +812,26 @@ class PyagrumSolver:
         return policy_rows
 
     def _parse_margin_tensor(
-            self, uncertainty_id: str, margin_tensor: Any, evidence: list[str]
-        ) -> list[MarginTableRowDto]:
-            """Flatten a margin tensor into row DTOs with ordered state labels and probability.
-    
-            Iterates every Instantiation of the tensor, collects each variable's current
-            label into `states` (in tensor variable order), and reads the cell value for
-            that assignment.
-            """
-            parsed_rows = self._parse_tensor(margin_tensor)
-            margin_rows: list[MarginTableRowDto] = []
-            for parsed_row in parsed_rows:
-                margin_rows.append(
-                    MarginTableRowDto(
-                        uncertainty_id=uuid.UUID(uncertainty_id),
-                        outcome_id=uuid.UUID(self._get_outcome_id_from_table_states(parsed_row.states)),
-                        options_evidence=[uuid.UUID(option_id) for option_id in evidence],
-                        probability=parsed_row.value,
-                    )
+        self, uncertainty_id: str, margin_tensor: Any, evidence: list[str]
+    ) -> list[MarginTableRowDto]:
+        """Flatten a margin tensor into row DTOs with ordered state labels and probability.
+
+        Iterates every Instantiation of the tensor, collects each variable's current
+        label into `states` (in tensor variable order), and reads the cell value for
+        that assignment.
+        """
+        parsed_rows = self._parse_tensor(margin_tensor)
+        margin_rows: list[MarginTableRowDto] = []
+        for parsed_row in parsed_rows:
+            margin_rows.append(
+                MarginTableRowDto(
+                    uncertainty_id=uuid.UUID(uncertainty_id),
+                    outcome_id=uuid.UUID(self._get_outcome_id_from_table_states(parsed_row.states)),
+                    options_evidence=[uuid.UUID(option_id) for option_id in evidence],
+                    probability=parsed_row.value,
                 )
-            return margin_rows
+            )
+        return margin_rows
 
     def export_pyagrum_model(self) -> dict:
         with _EXPORT_MODEL_LOCK:
@@ -811,7 +839,7 @@ class PyagrumSolver:
             file_name = f"{directory}/network.jgum"
             file_name_json = f"{directory}/network.json"
             Path(directory).mkdir(parents=True, exist_ok=True)
-            gum.saveID(self.diagram, file_name)
+            influence_diagram.saveID(self.diagram, file_name)
 
             issue_names = {str(issue.id): issue.name for issue in self.issues}
             option_names = {
@@ -875,9 +903,7 @@ class PyagrumSolver:
             self.diagram.variable(parent_id).name(): list(parent_labels[index])  # type: ignore
             for index, parent_id in enumerate(parent_ids)
         }
-        discrete_utility_manager = DiscreteUtilityArrayManager(
-            disc_utilities, parent_dimensions
-        )
+        discrete_utility_manager = DiscreteUtilityArrayManager(disc_utilities, parent_dimensions)
         for combination in parent_combinations:
             assign = {
                 self.diagram.variable(parent_id).name(): state  # type: ignore
@@ -915,4 +941,3 @@ class PyagrumSolver:
         if issue.type == Type.UNCERTAINTY and issue.uncertainty is not None:
             for n, x in enumerate(self._sort_state_dtos(issue.uncertainty.outcomes)):
                 self.diagram.utility(node_id)[{issue.id.__str__(): n}] = x.utility  # type: ignore
-    

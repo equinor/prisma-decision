@@ -41,6 +41,7 @@ class SolverService:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        enforce_no_forgetting: bool = False,
     ) -> dict[str, list[MarginTableRowDto]]:
         solver = PyagrumSolver()
         await solver.build_inference_engine(
@@ -48,8 +49,9 @@ class SolverService:
             edges=edges,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
-        res = solver.get_margins()  
+        res = solver.get_margins()
         return res
 
     async def export_pyagrum_model(
@@ -74,6 +76,7 @@ class SolverService:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        enforce_no_forgetting: bool = False,
     ) -> SolutionDto:
 
         solution = await PyagrumSolver().find_optimal_decisions(
@@ -81,6 +84,7 @@ class SolverService:
             edges=edges,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
         return solution
@@ -91,12 +95,14 @@ class SolverService:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        enforce_no_forgetting: bool = False,
     ):
         solution = await PyagrumSolver().find_optimal_decisions(
             issues=issues,
             edges=edges,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
         return solution
@@ -109,16 +115,10 @@ class SolverService:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        enforce_no_forgetting: bool = False,
     ) -> list[ValueOfPerfectInformationDto]:
-        uncertainty_ids = {
-            issue.id
-            for issue in issues
-            if issue.type == Type.UNCERTAINTY.value
-        }
-        existing_arcs = {
-            (edge.tail_issue_id, edge.head_issue_id)
-            for edge in edges
-        }
+        uncertainty_ids = {issue.id for issue in issues if issue.type == Type.UNCERTAINTY.value}
+        existing_arcs = {(edge.tail_issue_id, edge.head_issue_id) for edge in edges}
         valid_information_arcs = self._get_valid_information_arcs(
             uncertainty_issue_ids, uncertainty_ids, issues, edges, existing_arcs
         )
@@ -129,24 +129,21 @@ class SolverService:
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
             evidence=evidence,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
         results: list[ValueOfPerfectInformationDto] = []
         for uncertainty_issue_id, information_arcs in valid_information_arcs:
-            perfect_information_meu = (
-                await PyagrumSolver().get_mean_expected_utility(
-                    issues=issues,
-                    edges=edges,
-                    discrete_probabilities=discrete_probabilities,
-                    discrete_utilities=discrete_utilities,
-                    additional_arcs=information_arcs,
-                    evidence=evidence,
-                )
+            perfect_information_meu = await PyagrumSolver().get_mean_expected_utility(
+                issues=issues,
+                edges=edges,
+                discrete_probabilities=discrete_probabilities,
+                discrete_utilities=discrete_utilities,
+                additional_arcs=information_arcs,
+                evidence=evidence,
+                enforce_no_forgetting=enforce_no_forgetting,
             )
             # TODO: make a decision on handling non-finite MEU values
-            if (
-                not np.isfinite(perfect_information_meu) or 
-                not np.isfinite(base_meu)
-            ):
+            if not np.isfinite(perfect_information_meu) or not np.isfinite(base_meu):
                 continue
             results.append(
                 ValueOfPerfectInformationDto(
@@ -157,7 +154,9 @@ class SolverService:
                         0.0,
                         perfect_information_meu - base_meu,
                     ),
-                    information_arcs=[build_information_arc(issues, x[0], x[1]) for x in information_arcs]
+                    information_arcs=[
+                        build_information_arc(issues, x[0], x[1]) for x in information_arcs
+                    ],
                 )
             )
         return results
@@ -175,9 +174,7 @@ class SolverService:
         Returns list of valid info arcs for each uncertainty issue
         Each item is (uncertainty_issue_id, list of arcs)
         """
-        valid_information_arcs: list[
-            tuple[uuid.UUID, list[tuple[uuid.UUID, uuid.UUID]]]
-        ] = []
+        valid_information_arcs: list[tuple[uuid.UUID, list[tuple[uuid.UUID, uuid.UUID]]]] = []
         for uncertainty_issue_id in uncertainty_issue_ids:
             if uncertainty_issue_id not in uncertainty_ids:
                 continue
@@ -194,11 +191,9 @@ class SolverService:
                 for decision_id in valid_decision_ids
                 if (uncertainty_issue_id, decision_id) not in existing_arcs
             ]
-            valid_information_arcs.append(
-                (uncertainty_issue_id, information_arcs)
-            )
+            valid_information_arcs.append((uncertainty_issue_id, information_arcs))
         if not valid_information_arcs:
-           return []
+            return []
         return valid_information_arcs
 
     def _get_valid_decision_ids_for_perfect_information(
@@ -217,9 +212,7 @@ class SolverService:
         """
         descendants_by_issue_id: dict[uuid.UUID, set[uuid.UUID]] = {}
         for edge in edges:
-            descendants_by_issue_id.setdefault(edge.tail_issue_id, set()).add(
-                edge.head_issue_id
-            )
+            descendants_by_issue_id.setdefault(edge.tail_issue_id, set()).add(edge.head_issue_id)
         return [
             issue.id
             for issue in issues
@@ -269,6 +262,7 @@ class SolverService:
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
         evidence: list[list[uuid.UUID]] = [],
+        enforce_no_forgetting: bool = False,
     ) -> list[SolutionDto]:
 
         solver = PyagrumSolver()
@@ -278,6 +272,7 @@ class SolverService:
             evidence=evidence,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
     async def get_MEU_given_evidence(
@@ -287,6 +282,7 @@ class SolverService:
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
         evidence: list[list[uuid.UUID]] = [],
+        enforce_no_forgetting: bool = False,
     ) -> list[Optional[float]]:
 
         solver = PyagrumSolver()
@@ -296,6 +292,7 @@ class SolverService:
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
             evidence=evidence,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
         # for debugging
         if config.SAVE_INFLUENCE_DIAGRAM:
@@ -309,6 +306,7 @@ class SolverService:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        enforce_no_forgetting: bool = False,
     ):
 
         solution = await PyagrumSolver().find_optimal_decisions(
@@ -316,6 +314,7 @@ class SolverService:
             edges=edges,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
         decision_tree_creator = await DecisionTreeCreator.initialize(
@@ -344,6 +343,7 @@ class SolverService:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        enforce_no_forgetting: bool = False,
     ):
 
         solution = await PyagrumSolver().find_optimal_decisions(
@@ -351,6 +351,7 @@ class SolverService:
             edges=edges,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
         decision_tree_creator = await DecisionTreeCreator.initialize(
@@ -379,12 +380,14 @@ class SolverService:
         edges: list[EdgeOutgoingDto],
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
+        enforce_no_forgetting: bool = False,
     ):
         solution = await PyagrumSolver().find_optimal_decisions(
             issues=issues,
             edges=edges,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
         decision_tree_creator = await DecisionTreeCreator.initialize(
@@ -414,6 +417,7 @@ class SolverService:
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto] = [],
         discrete_utilities: list[DiscreteUtilityOutgoingDto] = [],
         paths: list[list[uuid.UUID]] = [],
+        enforce_no_forgetting: bool = False,
     ):
         if not issues:
             raise ValueError("issues must be provided and non-empty")
@@ -426,6 +430,7 @@ class SolverService:
             edges=edges,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
         paths = self.filter_paths_from_solution(solution, paths, issues)
@@ -499,6 +504,7 @@ class SolverService:
         discrete_probabilities: list[DiscreteProbabilityOutgoingDto],
         discrete_utilities: list[DiscreteUtilityOutgoingDto],
         evidence: Optional[list[uuid.UUID]] = None,
+        enforce_no_forgetting: bool = False,
     ) -> list[PolicyTableRowDto]:
         solver = PyagrumSolver()
         ie = await solver.build_inference_engine(
@@ -506,6 +512,7 @@ class SolverService:
             edges=edges,
             discrete_probabilities=discrete_probabilities,
             discrete_utilities=discrete_utilities,
+            enforce_no_forgetting=enforce_no_forgetting,
         )
 
         if evidence:

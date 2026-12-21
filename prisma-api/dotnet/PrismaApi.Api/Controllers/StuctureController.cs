@@ -75,10 +75,15 @@ public class StuctureController : PrismaBaseController
     }
 
     [HttpPost("structure/{projectId:guid}/partial_decision_tree/v3")]
-    public async Task<ActionResult<ApiResponseDto>> GetPartialDecisionTreeV3Async([FromRoute] Guid projectId, [FromBody] List<List<Guid>> paths, CancellationToken ct = default)
+    public async Task<ActionResult<ApiResponseDto>> GetPartialDecisionTreeV3Async(
+        [FromRoute] Guid projectId,
+        [FromBody] List<List<Guid>> paths,
+        [FromQuery(Name = "enforce_no_forgetting")] bool enforceNoForgetting = false,
+        CancellationToken ct = default)
     {
         UserOutgoingDto user = HttpContext.GetLoadedUser();
-        var fastApiResponse = await _fastApiService.SendPartialInfluenceDiagramToFastApiAsync(projectId, $"/structure/{projectId}/partial_decision_tree/v3", paths, user, ct);
+        var endpoint = $"/structure/{projectId}/partial_decision_tree/v3?enforce_no_forgetting={enforceNoForgetting.ToString().ToLowerInvariant()}";
+        var fastApiResponse = await _fastApiService.SendPartialInfluenceDiagramToFastApiAsync(projectId, endpoint, paths, user, ct);
         if (fastApiResponse.StatusCode == HttpStatusCode.OK)
         {
             return Ok(!string.IsNullOrEmpty(fastApiResponse.Content) ? fastApiResponse.Content.SanitizeLogString() : null);

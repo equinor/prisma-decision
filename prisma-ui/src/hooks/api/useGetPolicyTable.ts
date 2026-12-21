@@ -4,6 +4,7 @@ import { useHasInfluenceDiagramError } from '../useHasInfluenceDiagramError';
 import { useSelectedProject } from '../../components/ProjectPage/ProjectContext';
 import { useSelectedProjectIssues } from '../useSelectedProjectIssues';
 import { DiscretePolicy, discretePolicySchema } from '../../validators';
+import { useInferenceMode } from '../useInferenceMode';
 
 type PolicyTableResponse = {
 	decision_id: string;
@@ -19,8 +20,9 @@ export const useGetPolicyTable = () => {
 	const issues = useSelectedProjectIssues();
 	const projectId = selectedProject.id;
 	const { hasError: hasValidationError } = useHasInfluenceDiagramError();
+	const { enforceNoForgetting } = useInferenceMode();
 	const { data = defaultDiscretePolicies, ...rest } = useQuery({
-		queryKey: ['policyTable', 'solution', projectId],
+		queryKey: ['policyTable', 'solution', projectId, enforceNoForgetting],
 		queryFn: async () => {
 			const optionIds = new Set(
 				issues.flatMap(issue =>
@@ -38,6 +40,8 @@ export const useGetPolicyTable = () => {
 			);
 			const res = await apiClient.post<PolicyTableResponse[]>(
 				`solvers/project/${projectId}/policy_table`,
+				undefined,
+				{ params: { enforce_no_forgetting: enforceNoForgetting } },
 			);
 			return res.data.map(row =>
 				discretePolicySchema.parse({

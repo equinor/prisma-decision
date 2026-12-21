@@ -22,6 +22,7 @@ import {
 import { Icon } from '@equinor/eds-core-react/next';
 import { category, credit_card, pan_tool, select_all } from '@equinor/eds-icons';
 import { InfluenceDiagramView } from './useInfluenceDiagramView';
+import { DownloadPyagrumModel } from './DownloadPyagrumModel';
 
 export type InfluenceDiagramTool = 'pan' | 'selection';
 
@@ -107,6 +108,10 @@ export const InfluenceDiagramToolbar = ({
 				<DeleteMenu selectedNodes={selectedNodes} />
 				<ChangeIssueType />
 				<CreateIssueToolbarButton />
+			</ToolbarGroup>
+			<ToolbarSeparator />
+			<ToolbarGroup aria-label='Model actions'>
+				<DownloadPyagrumModel />
 			</ToolbarGroup>
 			<ToolbarSeparator />
 			<ToolbarGroup aria-label='Expected value metrics'>

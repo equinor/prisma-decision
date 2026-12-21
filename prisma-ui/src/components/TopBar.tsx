@@ -8,6 +8,7 @@ import useDarkMode from '../hooks/useDarkMode';
 import { MoonIcon } from './common/MoonIcon';
 import { CreateGitHubIssueDialog } from './common/CreateGitHubIssueDialog';
 import { StepNavigation } from './StepNavigation';
+import { InferenceModeSwitch } from './InferenceModeSwitch';
 
 export const TopBar = () => {
 	const { toggleDarkMode, darkMode } = useDarkMode();
@@ -45,6 +46,7 @@ export const TopBar = () => {
 				)}
 			</EdsTopBar.Header>
 			<EdsTopBar.Actions className='flex items-center gap-4'>
+				{selectedProject && <InferenceModeSwitch />}
 				<CreateGitHubIssueDialog
 					context={{
 						project: selectedProject?.name ?? 'No project selected',
