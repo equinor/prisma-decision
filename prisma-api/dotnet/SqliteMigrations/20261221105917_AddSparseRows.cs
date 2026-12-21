@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace PrismaApi.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class SparseDiscreteRows : Migration
+    public partial class AddSparseRows : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -108,9 +108,6 @@ namespace PrismaApi.Infrastructure.Migrations
                 name: "IX_DiscreteProbabilities_ProjectId",
                 table: "DiscreteProbabilityRows",
                 newName: "IX_DiscreteProbabilityRows_ProjectId");
-
-            migrationBuilder.Sql("DELETE FROM \"DiscreteProbabilityRows\"");
-            migrationBuilder.Sql("DELETE FROM \"DiscreteUtilityRows\"");
 
             migrationBuilder.AddPrimaryKey(
                 name: "PK_DiscreteUtilityRows",
