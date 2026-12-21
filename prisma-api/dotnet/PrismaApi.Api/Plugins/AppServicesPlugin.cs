@@ -57,6 +57,8 @@ namespace PrismaApi.Api.Plugins
             options.Builder.Services.AddScoped<IValueMetricService, ValueMetricService>();
             options.Builder.Services.AddScoped<IStrategyService, StrategyService>();
             options.Builder.Services.AddScoped<IObjectiveService, ObjectiveService>();
+            options.Builder.Services.AddScoped<IObjectiveEdgeRepository, ObjectiveEdgeRepository>();
+            options.Builder.Services.AddScoped<IObjectiveEdgeService, ObjectiveEdgeService>();
             options.Builder.Services.AddScoped<IProjectRoleService, ProjectRoleService>();
             options.Builder.Services.AddScoped<IBoardNodeService, BoardNodeService>();
             options.Builder.Services.AddScoped<IBoardSheetService, BoardSheetService>();
