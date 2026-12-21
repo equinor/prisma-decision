@@ -9,6 +9,14 @@ internal sealed class PrismaDecisionAiApiPlugin : IWebApplicationBuilderPlugin
 {
     public void Configure(WebApplicationBuilderPluginOptions options)
     {
+        var environment = options.Builder.Environment;
+        if (environment.IsEnvironment("Public") || environment.IsEnvironment("Research"))
+        {
+            options.Builder.Services.AddScoped<IPrismaDecisionAiApiService>(_ =>
+                throw new InvalidOperationException(
+                    "The Prisma Decision AI API is not available in Public or Research mode."));
+            return;
+        }
         options.Builder.Services.AddDownstreamApi(
             PrismaDecisionAiApiService.ServiceName,
             options.Builder.Configuration.GetSection(PrismaDecisionAiApiService.ServiceName));
