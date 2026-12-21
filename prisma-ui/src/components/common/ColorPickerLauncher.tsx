@@ -1,4 +1,5 @@
-import { Icon, Tooltip } from '@equinor/eds-core-react';
+import { Icon } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { color_palette } from '@equinor/eds-icons';
 import { cn } from '../../utils/cn';
 

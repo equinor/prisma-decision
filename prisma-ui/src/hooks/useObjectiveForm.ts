@@ -2,17 +2,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { Objective, objectiveSchema } from '../validators';
+import { ObjectiveType } from '../utils/objectiveHierarchy';
 import { useUpdateObjective } from './api/useUpdateObjective';
 import { useCreateObjectiveOptimistic } from './api/useCreateObjective';
 import { useSelectedProject } from '../components/ProjectPage/ProjectContext';
 
 export const useObjectiveForm = (props: UseObjectiveFormArgs) => {
 	const selectedProject = useSelectedProject();
-	const { objective, onSuccess } = props || {};
+	const { objective, type = 'Fundamental', ordering = 0, onSuccess } = props || {};
 
 	const defaultValues = useMemo(
-		() => objective || getDefaultValues(selectedProject.id),
-		[selectedProject.id, objective],
+		() => objective || getDefaultValues(selectedProject.id, type, ordering),
+		[selectedProject.id, objective, type, ordering],
 	);
 
 	const formMethods = useForm({
@@ -23,8 +24,9 @@ export const useObjectiveForm = (props: UseObjectiveFormArgs) => {
 
 	const { mutate: createObjective, isPending: isCreating } = useCreateObjectiveOptimistic({
 		onSuccess: () => {
-			const type = formMethods.getValues('type');
-			formMethods.reset({ ...getDefaultValues(selectedProject.id), type });
+			formMethods.reset(
+				getDefaultValues(selectedProject.id, formMethods.getValues('type'), ordering),
+			);
 			onSuccess?.();
 		},
 	});
@@ -54,16 +56,18 @@ export const useObjectiveForm = (props: UseObjectiveFormArgs) => {
 	};
 };
 
-const getDefaultValues = (projectId: string): Objective => ({
+const getDefaultValues = (projectId: string, type: ObjectiveType, ordering: number): Objective => ({
 	project_id: projectId,
 	name: '',
 	description: '',
-	type: 'Fundamental',
+	type,
 	id: crypto.randomUUID(),
-	ordering: 0,
+	ordering,
 });
 
 type UseObjectiveFormArgs = {
 	objective?: Objective;
+	type?: ObjectiveType;
+	ordering?: number;
 	onSuccess?: () => void;
 } | void;

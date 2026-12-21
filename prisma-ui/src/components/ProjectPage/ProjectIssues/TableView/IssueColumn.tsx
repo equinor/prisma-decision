@@ -1,6 +1,5 @@
 import { Dispatch, SetStateAction } from 'react';
 import { cn } from '../../../../utils/cn';
-import { getIssueColumnColor } from '../../../../utils/getIssueColumnColor';
 import { DecisionType, Issue } from '../../../../validators';
 import { DroppableIssueContainer } from '../../../common/DroppableIssueContainer';
 import { IssueBoardCard } from '../../../common/Cards/IssueBoardCard';
@@ -13,12 +12,21 @@ export const IssueColumn = ({
 	columnId = issueType,
 	decisionType,
 	isKey,
-	colorClassName = getIssueColumnColor(issueType),
+	colorClassName,
 	acceptedColumnIds,
 	activeDraft,
 	setActiveDraft,
 }: IssueColumnProps) => {
-	const columnClassName = cn('flex h-full flex-col gap-2 rounded-sm p-2', colorClassName);
+	const columnClassName = cn(
+		'flex h-full flex-col gap-2 rounded-sm p-2',
+		{
+			'bg-decision': issueType === 'Decision',
+			'bg-uncertainty': issueType === 'Uncertainty',
+			'bg-fact': issueType === 'Fact',
+			'bg-unassigned': issueType === 'Unassigned',
+		},
+		colorClassName,
+	);
 
 	return (
 		<section aria-label={`${label} issues`} className='flex min-w-90 basis-full flex-col gap-2'>

@@ -627,6 +627,39 @@ namespace PrismaApi.Infrastructure.Migrations
                     b.ToTable("Objectives");
                 });
 
+            modelBuilder.Entity("PrismaApi.Domain.Entities.ObjectiveEdge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChildObjectiveId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ParentObjectiveId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChildObjectiveId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ParentObjectiveId", "ChildObjectiveId")
+                        .IsUnique();
+
+                    b.ToTable("ObjectiveEdges");
+                });
+
             modelBuilder.Entity("PrismaApi.Domain.Entities.Option", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1544,6 +1577,33 @@ namespace PrismaApi.Infrastructure.Migrations
                     b.Navigation("UpdatedBy");
                 });
 
+            modelBuilder.Entity("PrismaApi.Domain.Entities.ObjectiveEdge", b =>
+                {
+                    b.HasOne("PrismaApi.Domain.Entities.Objective", "ChildObjective")
+                        .WithMany("ParentEdges")
+                        .HasForeignKey("ChildObjectiveId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("PrismaApi.Domain.Entities.Objective", "ParentObjective")
+                        .WithMany("ChildEdges")
+                        .HasForeignKey("ParentObjectiveId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("PrismaApi.Domain.Entities.Project", "Project")
+                        .WithMany("ObjectiveEdges")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChildObjective");
+
+                    b.Navigation("ParentObjective");
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("PrismaApi.Domain.Entities.Option", b =>
                 {
                     b.HasOne("PrismaApi.Domain.Entities.Decision", "Decision")
@@ -1727,7 +1787,7 @@ namespace PrismaApi.Infrastructure.Migrations
                         .IsRequired();
 
                     b.HasOne("PrismaApi.Domain.Entities.Project", "Project")
-                        .WithMany("StakeholderMatrices")
+                        .WithMany("StakeholderMatrixEntries")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1881,6 +1941,13 @@ namespace PrismaApi.Infrastructure.Migrations
                     b.Navigation("TailEdges");
                 });
 
+            modelBuilder.Entity("PrismaApi.Domain.Entities.Objective", b =>
+                {
+                    b.Navigation("ChildEdges");
+
+                    b.Navigation("ParentEdges");
+                });
+
             modelBuilder.Entity("PrismaApi.Domain.Entities.Option", b =>
                 {
                     b.Navigation("StrategyOptions");
@@ -1900,11 +1967,13 @@ namespace PrismaApi.Infrastructure.Migrations
 
                     b.Navigation("Nodes");
 
+                    b.Navigation("ObjectiveEdges");
+
                     b.Navigation("Objectives");
 
                     b.Navigation("ProjectRoles");
 
-                    b.Navigation("StakeholderMatrices");
+                    b.Navigation("StakeholderMatrixEntries");
 
                     b.Navigation("Strategies");
                 });
