@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using PrismaApi.Application.BackgroundServices;
 using PrismaApi.Application.Repositories;
@@ -22,12 +23,14 @@ public class UserQuotaTests
         Assert.Equal(DateTimeOffset.Parse(expected), UserQuotaResetBackgroundService.GetNextResetUtc(DateTimeOffset.Parse(now), TimeZoneInfo.Utc));
     }
 
-    private static async Task<AppDbContext> CreateDbAsync(MemoryCache cache)
+    private static async Task<AppDbContext> CreateDbAsync(MemoryCache cache, List<string>? commands = null)
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite("Data Source=:memory:")
-            .Options;
-        var db = new AppDbContext(options, cache, new AppDbContextOptions());
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=:memory:");
+        if (commands != null)
+        {
+            options.LogTo(commands.Add, [RelationalEventId.CommandExecuted]);
+        }
+        var db = new AppDbContext(options.Options, cache, new AppDbContextOptions());
         await db.Database.OpenConnectionAsync();
         await db.Database.EnsureCreatedAsync();
         return db;
@@ -52,16 +55,25 @@ public class UserQuotaTests
     public async Task Reset_UpdatesUsersButNotDeletedUser()
     {
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        await using var db = await CreateDbAsync(cache);
+        var commands = new List<string>();
+        await using var db = await CreateDbAsync(cache, commands);
         db.Users.Add(new User { Id = "internal", Name = "Internal", Quota = 42 });
         db.Users.Add(new User { Id = "other", Name = "Other", Quota = null });
+        var unchanged = new User { Id = "unchanged", Name = "Unchanged", Quota = 1000 };
+        db.Users.Add(unchanged);
         await db.SaveChangesAsync();
+        var unchangedTimestamp = unchanged.UpdatedAt;
+        commands.Clear();
         var repository = new UserRepository(db);
         var service = new UserService(repository, new PublicUserService(repository, cache));
 
         await service.ResetQuotasAsync();
+        Assert.Single(commands);
+        Assert.Contains("UPDATE", commands[0], StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("JOIN", commands[0], StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1000, (await db.Users.AsNoTracking().SingleAsync(user => user.Id == "internal")).Quota);
         Assert.Equal(1000, (await db.Users.AsNoTracking().SingleAsync(user => user.Id == "other")).Quota);
+        Assert.Equal(unchangedTimestamp, (await db.Users.AsNoTracking().SingleAsync(user => user.Id == "unchanged")).UpdatedAt);
         Assert.Null((await db.Users.AsNoTracking().SingleAsync(user => user.Id == DomainConstants.DeletedUserId)).Quota);
     }
 
@@ -77,7 +89,7 @@ public class UserQuotaTests
         await db.Database.ExecuteSqlRawAsync(
             "CREATE TRIGGER FailQuotaReset BEFORE UPDATE ON Users BEGIN SELECT RAISE(FAIL, 'test failure'); END;");
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => service.ResetQuotasAsync());
+        await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => service.ResetQuotasAsync());
         await db.Database.ExecuteSqlRawAsync("DROP TRIGGER FailQuotaReset;");
         await service.ResetQuotasAsync();
         Assert.Equal(1000, (await db.Users.AsNoTracking().SingleAsync(user => user.Id == "internal")).Quota);

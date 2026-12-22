@@ -4,7 +4,6 @@ using PrismaApi.Application.Interfaces.Repositories;
 using PrismaApi.Application.Interfaces.Services;
 using PrismaApi.Application.Mapping;
 using PrismaApi.Domain.Dtos;
-using PrismaApi.Domain.Constants;
 
 namespace PrismaApi.Application.Services;
 
@@ -44,17 +43,7 @@ public class UserService : IUserService
         return user.Quota;
     }
 
-    public async Task ResetQuotasAsync(CancellationToken ct = default)
-    {
-        var users = await _userRepository.GetAllAsync(
-            filterPredicate: user => user.Id != DomainConstants.DeletedUserId, ct: ct);
-        foreach (var user in users)
-        {
-            user.Quota = DomainConstants.DefaultUserQuota;
-        }
-
-        await _userRepository.UpdateRangeAsync(users, ct);
-    }
+    public Task ResetQuotasAsync(CancellationToken ct = default) => _userRepository.ResetQuotasAsync(ct);
 
     public async Task DeleteUserAsync(string userId, UserOutgoingDto user, CancellationToken ct = default)
     {
