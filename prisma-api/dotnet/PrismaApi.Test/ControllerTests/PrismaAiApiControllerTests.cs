@@ -134,8 +134,11 @@ public class PrismaAiApiControllerTests(PrismaApiFixture fixture) : PrismaApiCon
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
-    [Fact]
-    public async Task AiDownstreamClient_DoesNotFollowRedirects()
+    [Theory]
+    [InlineData("GET", 302)]
+    [InlineData("POST", 307)]
+    [InlineData("POST", 308)]
+    public async Task AiDownstreamClient_DoesNotFollowRedirects(string method, int statusCode)
     {
         var source = new TcpListener(IPAddress.Loopback, 0);
         var target = new TcpListener(IPAddress.Loopback, 0);
@@ -146,7 +149,7 @@ public class PrismaAiApiControllerTests(PrismaApiFixture fixture) : PrismaApiCon
         {
             var sourcePort = ((IPEndPoint)source.LocalEndpoint).Port;
             var targetPort = ((IPEndPoint)target.LocalEndpoint).Port;
-            var sourceResponse = $"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{targetPort}/private\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            var sourceResponse = $"HTTP/1.1 {statusCode} Redirect\r\nLocation: http://127.0.0.1:{targetPort}/private\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
             var sourceTask = RespondOnceAsync(source, sourceResponse, cancellation.Token);
             var targetTask = RespondOnceAsync(target, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", cancellation.Token);
 
@@ -159,12 +162,13 @@ public class PrismaAiApiControllerTests(PrismaApiFixture fixture) : PrismaApiCon
                     })));
             using var scope = factory.Services.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<IPrismaDecisionAiApiService>();
-            using var response = await service.SendAsync(HttpMethod.Get, "redirect", null, cancellation.Token);
+            using var content = method == "POST" ? new StringContent("test request body", Encoding.ASCII) : null;
+            using var response = await service.SendAsync(new HttpMethod(method), "redirect", content, cancellation.Token);
             await sourceTask;
             cancellation.Cancel();
             var targetReached = await targetTask;
 
-            Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+            Assert.Equal((HttpStatusCode)statusCode, response.StatusCode);
             Assert.False(targetReached);
         }
         finally
@@ -174,20 +178,41 @@ public class PrismaAiApiControllerTests(PrismaApiFixture fixture) : PrismaApiCon
         }
     }
 
-    [Fact]
-    public async Task AiDownstreamClient_RejectsMtlsTokenBinding()
+    [Theory]
+    [InlineData("mtls_pop")]
+    [InlineData("MTLS_POP")]
+    public async Task AiDownstreamClient_RejectsMtlsTokenBinding(string protocolScheme)
     {
-        using var factory = Fixture.ApiFactory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
-                services.Configure<DownstreamApiOptions>(PrismaDecisionAiApiService.ServiceName, options =>
-                    options.ProtocolScheme = "mtls_pop")));
-        using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IPrismaDecisionAiApiService>();
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var requestTask = RespondOnceAsync(listener, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", cancellation.Token);
+        try
+        {
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            using var factory = Fixture.ApiFactory.WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                    services.Configure<DownstreamApiOptions>(PrismaDecisionAiApiService.ServiceName, options =>
+                    {
+                        options.BaseUrl = $"http://127.0.0.1:{port}/";
+                        options.Scopes = [];
+                        options.ProtocolScheme = protocolScheme;
+                    })));
+            using var scope = factory.Services.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<IPrismaDecisionAiApiService>();
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.SendAsync(HttpMethod.Get, "redirect", null, CancellationToken.None));
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.SendAsync(HttpMethod.Get, "redirect", null, cancellation.Token));
 
-        Assert.Contains("does not support mTLS-bound tokens", exception.Message);
+            Assert.Contains("does not support mTLS-bound tokens", exception.Message);
+            cancellation.Cancel();
+            Assert.False(await requestTask);
+        }
+        finally
+        {
+            cancellation.Cancel();
+            listener.Stop();
+        }
     }
 
     private static async Task<bool> RespondOnceAsync(TcpListener listener, string response, CancellationToken cancellationToken)
@@ -197,7 +222,19 @@ public class PrismaAiApiControllerTests(PrismaApiFixture fixture) : PrismaApiCon
             using var client = await listener.AcceptTcpClientAsync(cancellationToken);
             using var stream = client.GetStream();
             using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
-            while (!string.IsNullOrEmpty(await reader.ReadLineAsync(cancellationToken))) { }
+            var contentLength = 0;
+            string? line;
+            while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync(cancellationToken)))
+            {
+                if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                    contentLength = int.Parse(line["Content-Length:".Length..].Trim());
+            }
+            if (contentLength > 0)
+            {
+                var body = new char[contentLength];
+                if (await reader.ReadBlockAsync(body, cancellationToken) != contentLength)
+                    throw new InvalidDataException("Incomplete request body.");
+            }
             await stream.WriteAsync(Encoding.ASCII.GetBytes(response), cancellationToken);
             return true;
         }
