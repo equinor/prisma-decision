@@ -19,7 +19,7 @@ public class UserQuotaTests
     [InlineData("2027-02-01T00:00:00Z", "2027-03-01T00:00:00Z")]
     public void NextReset_IsFirstDayOfNextUtcMonth(string now, string expected)
     {
-        Assert.Equal(DateTimeOffset.Parse(expected), UserQuotaResetBackgroundService.GetNextResetUtc(DateTimeOffset.Parse(now)));
+        Assert.Equal(DateTimeOffset.Parse(expected), UserQuotaResetBackgroundService.GetNextResetUtc(DateTimeOffset.Parse(now), TimeZoneInfo.Utc));
     }
 
     private static async Task<AppDbContext> CreateDbAsync(MemoryCache cache)
