@@ -4,3 +4,19 @@ GET {{PrismaApi.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+@token = replace-with-prisma-api-access-token
+
+### Forward an opening-question request to the configured AI API
+GET {{PrismaApi.Api_HostAddress}}/prisma-ai/chat/opening-question
+Authorization: Bearer {{token}}
+
+### Forward a chat request to the configured AI API
+POST {{PrismaApi.Api_HostAddress}}/prisma-ai/chat/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"message":"Hello"}
+
+### Unauthenticated requests are rejected
+GET {{PrismaApi.Api_HostAddress}}/prisma-ai/chat/opening-question

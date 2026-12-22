@@ -18,6 +18,18 @@ public sealed class PrismaDecisionAiApiService : IPrismaDecisionAiApiService
         _downstreamApi = downstreamApi;
     }
 
+    public Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string relativePath, HttpContent? content, CancellationToken cancellationToken) =>
+        _downstreamApi.CallApiForAppAsync(
+            ServiceName,
+            options =>
+            {
+                options.HttpMethod = method.Method;
+                options.RelativePath = relativePath;
+            },
+            content,
+            cancellationToken);
+
     public async Task<GitHubIssueDuplicateCheckResultDto> CheckIssueDuplicatesAsync(
         GitHubIssueIncomingDto issue,
         IReadOnlyCollection<GitHubIssueOutgoingDto> existingIssues,
