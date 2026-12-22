@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Identity.Web;
+using PrismaApi.Application.Exceptions;
 using PrismaApi.Application.Interfaces.Repositories;
 using PrismaApi.Application.Interfaces.Services;
 using PrismaApi.Application.Mapping;
@@ -54,6 +55,13 @@ public class TestUserService : IUserService
     {
         var users = await _userRepository.GetByIdsAsync(ids, withTracking: false);
         return users.ToOutgoingDtos();
+    }
+
+    public async Task<int?> GetQuotaAsync(string userId, CancellationToken ct = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, withTracking: false, ct: ct)
+            ?? throw new NotFoundException("User not found.");
+        return user.Quota;
     }
 
     public async Task DeleteUserAsync(string userId, UserOutgoingDto user, CancellationToken ct = default)

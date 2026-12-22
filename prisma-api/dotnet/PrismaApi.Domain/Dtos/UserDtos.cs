@@ -22,4 +22,7 @@ public class UserOutgoingDto : UserDto
 {
     [JsonPropertyName("project_roles")]
     public List<ProjectRoleOutgoingDto> ProjectRoles { get; set; } = new();
+
+    [JsonPropertyName("quota")]
+    public int? Quota { get; set; }
 }
