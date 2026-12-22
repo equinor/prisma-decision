@@ -20,7 +20,8 @@ and forwards the request body, content type, query string, response status and r
 Configure `PrismaDecisionAiApi:BaseUrl` and `PrismaDecisionAiApi:Scopes` (the AI application's
 `.default` scope), and grant the Prisma API's application identity access to the AI service.
 The proxy is unavailable in Public and Research modes.
-The AI client does not follow redirects, and the proxy does not support mTLS-bound tokens.
+The named AI HTTP client does not follow redirects. The proxy rejects mTLS-bound tokens because
+their separate HTTP client is not covered by this setting.
 Path segments may contain only ASCII letters, digits, `-`, `.` and `~`; empty intermediate
 segments and `.` or `..` segments are rejected. Encoded slashes (`%2F`) are accepted as path
 separators for clients such as Swagger.

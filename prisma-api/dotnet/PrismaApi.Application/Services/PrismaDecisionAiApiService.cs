@@ -24,6 +24,11 @@ public sealed class PrismaDecisionAiApiService : IPrismaDecisionAiApiService
             ServiceName,
             options =>
             {
+                // mTLS-bound tokens can use a separate client without redirect protection.
+                if (string.Equals(options.ProtocolScheme, "MTLS_POP", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        "The Prisma Decision AI proxy does not support mTLS-bound tokens because redirect protection cannot be guaranteed.");
+
                 options.HttpMethod = method.Method;
                 options.RelativePath = relativePath;
             },
