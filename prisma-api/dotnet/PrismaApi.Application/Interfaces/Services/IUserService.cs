@@ -9,6 +9,7 @@ public interface IUserService
     Task<List<UserOutgoingDto>> SearchUsersAsync(string query);
     Task<UserOutgoingDto> GetOrCreateUserFromContextAsync(HttpContext context);
     Task<int?> GetQuotaAsync(string userId, CancellationToken ct = default);
+    Task ResetQuotasAsync(CancellationToken ct = default);
     Task<List<UserOutgoingDto>> GetByIdsAsync(IEnumerable<string> ids);
     Task DeleteUserAsync(string userId, UserOutgoingDto user, CancellationToken ct = default);
 }

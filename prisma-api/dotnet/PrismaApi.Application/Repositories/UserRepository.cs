@@ -35,6 +35,7 @@ public class UserRepository : BaseRepository<User, string>, IUserRepository
             }
 
             entity.Name = incomingEntity.Name;
+            entity.Quota = incomingEntity.Quota;
         }
 
         await DbContext.SaveChangesAsync(ct);
@@ -60,8 +61,8 @@ public class UserRepository : BaseRepository<User, string>, IUserRepository
         {
             return existingUser;
         }
-        dto.Quota = 1000;
         User user = dto.ToEntity();
+        user.Quota = DomainConstants.DefaultUserQuota;
         await DbContext.Users.AddAsync(user, ct);
         await DbContext.SaveChangesAsync(ct);
 
