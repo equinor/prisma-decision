@@ -10,6 +10,8 @@ public class UserDto
     public required string Id { get; set; }
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("quota")]
+    public int? Quota { get; set; }
 }
 
 public class UserIncomingDto : UserDto
@@ -23,6 +25,5 @@ public class UserOutgoingDto : UserDto
     [JsonPropertyName("project_roles")]
     public List<ProjectRoleOutgoingDto> ProjectRoles { get; set; } = new();
 
-    [JsonPropertyName("quota")]
-    public int? Quota { get; set; }
+
 }
