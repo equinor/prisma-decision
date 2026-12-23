@@ -43,12 +43,17 @@ public class UserRepository : BaseRepository<User, string>, IUserRepository
 
     public async Task ResetQuotasAsync(CancellationToken ct = default)
     {
-        var updatedAt = DateTimeOffset.UtcNow;
-        await DbContext.Users
+        var users = await DbContext.Users
             .Where(user => user.Id != DomainConstants.DeletedUserId && user.Quota != DomainConstants.DefaultUserQuota)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(user => user.Quota, DomainConstants.DefaultUserQuota)
-                .SetProperty(user => user.UpdatedAt, updatedAt), ct);
+            .ToListAsync(ct);
+        if (users.Count == 0)
+            return;
+        foreach (var user in users)
+        {
+            user.Quota = DomainConstants.DefaultUserQuota;
+        }
+        await DbContext.SaveChangesAsync(ct);
+
     }
 
     protected override IQueryable<User> Query()

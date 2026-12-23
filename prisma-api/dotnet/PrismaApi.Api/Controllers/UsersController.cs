@@ -28,9 +28,7 @@ public class UsersController : PrismaBaseEntityController
     public async Task<ActionResult<UserOutgoingDto>> GetMe(CancellationToken ct = default)
     {
         var user = HttpContext.GetLoadedUser();
-        var quota = _environment.IsEnvironment("Public") || _environment.IsEnvironment("Research")
-            ? null
-            : await _userService.GetQuotaAsync(user.Id, ct);
+        var quota = await _userService.GetQuotaAsync(user.Id, ct);
 
         return Ok(new UserOutgoingDto
         {
