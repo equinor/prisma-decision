@@ -10,11 +10,11 @@ import { DecisionTypeLabel } from '../../../common/Cards/DecisionTypeLabel';
 import { IssueTypeLabel } from '../../../common/Cards/IssueTypeLabel';
 import { KeyLabel } from '../../../common/Cards/KeyLabel';
 import { DeleteIssueDialog } from '../../../common/DeleteIssueDialog';
-import { EditIssueSheet } from '../../../common/EditIssueSheet/EditIssueSheet';
+import { useOpenIssueEditor } from '../../useOpenIssueEditor';
 import { IssueTextField } from '../IssueTextField';
 
 export const IssueRow = ({ issue, highlighted }: IssueRowProps) => {
-	const [editOpen, setEditOpen] = useState(false);
+	const openIssueEditor = useOpenIssueEditor();
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const { changeType, changeDecisionType, changeBoundary, toggleKey } =
 		useIssueClassification(issue);
@@ -31,7 +31,7 @@ export const IssueRow = ({ issue, highlighted }: IssueRowProps) => {
 							variant='ghost'
 							icon
 							aria-label={`Edit issue: ${issue.name}`}
-							onClick={() => setEditOpen(true)}
+							onClick={() => openIssueEditor(issue.id)}
 						>
 							<Icon data={edit} size='md' />
 						</Button>
@@ -77,10 +77,7 @@ export const IssueRow = ({ issue, highlighted }: IssueRowProps) => {
 				</Table.Cell>
 			</Table.Row>
 			{createPortal(
-				<>
-					<EditIssueSheet issue={issue} onClose={setEditOpen} open={editOpen} />
-					<DeleteIssueDialog issue={issue} onClose={setDeleteOpen} open={deleteOpen} />
-				</>,
+				<DeleteIssueDialog issue={issue} onClose={setDeleteOpen} open={deleteOpen} />,
 				document.body,
 			)}
 		</>

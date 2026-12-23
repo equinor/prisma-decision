@@ -17,6 +17,7 @@ import {
 	IssueCardStates,
 } from '../../common/Cards/IssueCard';
 import { ProjectContext } from '../ProjectContext';
+import { TestIssueEditor } from '../../../test/TestIssueEditor';
 import { ListView } from './ListView/ListView';
 import { TableView } from './TableView/TableView';
 
@@ -60,7 +61,9 @@ const renderIssues = (view = <ListView />) => {
 	render(
 		<QueryClientProvider client={client}>
 			<Provider>
-				<ProjectContext value={project}>{view}</ProjectContext>
+				<ProjectContext value={project}>
+					<TestIssueEditor>{view}</TestIssueEditor>
+				</ProjectContext>
 			</Provider>
 			<Toaster />
 		</QueryClientProvider>,

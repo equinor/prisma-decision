@@ -17,7 +17,7 @@ import { cn } from '../../../utils/cn';
 import { sortByCreatedAt } from '../../../utils/sortByCreatedAt';
 import { Issue, Option, Outcome } from '../../../validators';
 import { DeleteIssueDialog } from '../DeleteIssueDialog';
-import { EditIssueSheet } from '../EditIssueSheet/EditIssueSheet';
+import { useOpenIssueEditor } from '../../ProjectPage/useOpenIssueEditor';
 import { IssueTypeIcon } from '../IssueTypeIcon';
 import { BoundaryLabel } from './BoundaryLabel';
 import { CardContainer } from './CardContainer';
@@ -67,8 +67,6 @@ export const IssueCardProvider = ({
 	onClickState,
 	selectedState,
 }: Pick<IssueCardProps, 'children' | 'issue' | 'onClickState' | 'selectedState'>) => {
-	const [editOpen, setEditOpen] = useState(false);
-	const [editDialog, setEditDialog] = useState(true);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const sortedStates =
 		issue.type === 'Uncertainty'
@@ -81,22 +79,12 @@ export const IssueCardProvider = ({
 			value={{
 				issue,
 				sortedStates,
-				setEditOpen: (open, dialog = true) => {
-					setEditDialog(dialog);
-					setEditOpen(open);
-				},
 				setDeleteOpen,
 				onClickState,
 				selectedState,
 			}}
 		>
 			{children}
-			<EditIssueSheet
-				issue={issue}
-				open={editOpen}
-				dialog={editDialog}
-				onClose={() => setEditOpen(false)}
-			/>
 			<DeleteIssueDialog
 				issue={issue}
 				open={deleteOpen}
@@ -135,10 +123,11 @@ export const IssueCardMenu = ({ children }: { children: React.ReactNode }) => {
 	);
 };
 
-export const IssueCardEditMenuItem = ({ dialog = true }: { dialog?: boolean }) => {
-	const { setEditOpen } = useIssueCardContext();
+export const IssueCardEditMenuItem = () => {
+	const { issue } = useIssueCardContext();
+	const openIssueEditor = useOpenIssueEditor();
 	return (
-		<Menu.Item onClick={() => setEditOpen(true, dialog)}>
+		<Menu.Item onClick={() => openIssueEditor(issue.id)}>
 			<BetaIcon data={edit} size='md' className='size-5!' />
 			<span className=''>Edit</span>
 		</Menu.Item>

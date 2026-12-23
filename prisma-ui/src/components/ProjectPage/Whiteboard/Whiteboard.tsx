@@ -50,7 +50,7 @@ const IssueNode = ({ data, selected }: NodeProps<ReactFlowWhiteboardNode>) => {
 			<IssueCard issue={issue} className='w-84'>
 				<IssueCardHeader editable>
 					<IssueCardMenu>
-						<IssueCardEditMenuItem dialog={false} />
+						<IssueCardEditMenuItem />
 					</IssueCardMenu>
 				</IssueCardHeader>
 				<div className='pb-1'>

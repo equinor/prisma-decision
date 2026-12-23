@@ -86,7 +86,7 @@ test('labels without change handlers remain passive EDS chips', () => {
 		expect(label).toHaveClass('pointer-events-none');
 		expect(label).toHaveAttribute('tabindex', '-1');
 	}
-	expect(screen.getByText('On').closest('.eds-chip')).toHaveClass('outline-dashed!');
+	expect(screen.getByText('On').closest('.eds-chip')).toHaveClass('border-dashed', 'shadow-none');
 });
 
 test.each([

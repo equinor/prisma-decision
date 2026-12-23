@@ -57,7 +57,7 @@ export const UncertaintyNode = ({ id, data, selected }: NodeProps<ReactFlowInflu
 				>
 					<IssueCardHeader>
 						<IssueCardMenu>
-							<IssueCardEditMenuItem dialog={false} />
+							<IssueCardEditMenuItem />
 							<IssueCardDeleteMenuItem />
 							<IssueCardProbabilityTableMenuItem
 								onClick={() => setProbabilityTableOpen(true)}

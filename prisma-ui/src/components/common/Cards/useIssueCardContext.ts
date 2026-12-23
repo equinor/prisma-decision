@@ -12,7 +12,6 @@ export const useIssueCardContext = () => {
 type IssueCardContextType = {
 	issue: Issue;
 	sortedStates: Option[] | Outcome[];
-	setEditOpen: (open: boolean, dialog?: boolean) => void;
 	setDeleteOpen: (open: boolean) => void;
 	selectedState?: Option | Outcome;
 	onClickState?: (state: Option | Outcome) => void;
