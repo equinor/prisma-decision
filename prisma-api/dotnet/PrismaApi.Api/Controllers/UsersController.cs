@@ -28,14 +28,12 @@ public class UsersController : PrismaBaseEntityController
     public async Task<ActionResult<UserOutgoingDto>> GetMe(CancellationToken ct = default)
     {
         var user = HttpContext.GetLoadedUser();
-        var quota = await _userService.GetQuotaAsync(user.Id, ct);
-
         return Ok(new UserOutgoingDto
         {
             Id = user.Id,
             Name = user.Name,
             ProjectRoles = user.ProjectRoles,
-            Quota = quota
+            Quota = user.Quota
         });
     }
 

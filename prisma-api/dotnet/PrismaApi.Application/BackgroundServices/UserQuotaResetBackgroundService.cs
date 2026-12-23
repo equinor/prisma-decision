@@ -45,7 +45,7 @@ public class UserQuotaResetBackgroundService(
                 catch (Exception ex)
                 {
                     logger.LogError(ex, "Failed to reset monthly user quotas; the operation will be retried.");
-                    await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+                    await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
                 }
             }
         }
