@@ -128,6 +128,10 @@ public class GitHubApiServiceTests
 
     private sealed class FakeAiApi : IPrismaDecisionAiApiService
     {
+        public Task<HttpResponseMessage> SendAsync(
+            HttpMethod method, string relativePath, HttpContent? content, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public GitHubIssueDuplicateCheckResultDto Result { get; init; } =
             new() { Title = "Feedback", Duplicates = [] };
         public GitHubIssueIncomingDto? ReceivedIssue { get; private set; }

@@ -21,6 +21,9 @@ internal sealed class PrismaDecisionAiApiPlugin : IWebApplicationBuilderPlugin
             PrismaDecisionAiApiService.ServiceName,
             options.Builder.Configuration.GetSection(PrismaDecisionAiApiService.ServiceName));
 
+        options.Builder.Services.AddHttpClient(PrismaDecisionAiApiService.ServiceName)
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
         options.Builder.Services.AddScoped<IPrismaDecisionAiApiService, PrismaDecisionAiApiService>();
     }
 }
