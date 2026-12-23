@@ -14,8 +14,7 @@ public sealed class PrismaAiApiController(
     {
         if (environment.IsEnvironment("Public") || environment.IsEnvironment("Research"))
         {
-            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
-                title: "The Prisma Decision AI API is unavailable in this environment.");
+            return NotFound("The Prisma Decision AI API is unavailable in this environment.");
         }
 
         var urlSegments = (path ?? "").Replace("%2F", "/", StringComparison.OrdinalIgnoreCase).Split('/');
@@ -45,7 +44,7 @@ public sealed class PrismaAiApiController(
         catch (HttpRequestException ex)
         {
             logger.LogError(ex, "The Prisma Decision AI API could not be reached.");
-            return Problem(statusCode: StatusCodes.Status502BadGateway,
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
                 title: "Unable to reach the Prisma Decision AI API.");
         }
 
