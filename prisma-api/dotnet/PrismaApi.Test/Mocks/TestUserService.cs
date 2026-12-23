@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Identity.Web;
+using PrismaApi.Application.Exceptions;
 using PrismaApi.Application.Interfaces.Repositories;
 using PrismaApi.Application.Interfaces.Services;
 using PrismaApi.Application.Mapping;
+using PrismaApi.Application.Services;
 using PrismaApi.Domain.Dtos;
 
 namespace PrismaApi.Test.Mocks;
@@ -11,10 +13,12 @@ namespace PrismaApi.Test.Mocks;
 public class TestUserService : IUserService
 {
     private readonly IUserRepository _userRepository;
+    private readonly UserService _userService;
 
-    public TestUserService(IUserRepository userRepository)
+    public TestUserService(IUserRepository userRepository, IUserProvider userProvider)
     {
         _userRepository = userRepository;
+        _userService = new UserService(userRepository, userProvider);
     }
 
     public async Task<List<UserOutgoingDto>> GetAllAsync()
@@ -55,6 +59,15 @@ public class TestUserService : IUserService
         var users = await _userRepository.GetByIdsAsync(ids, withTracking: false);
         return users.ToOutgoingDtos();
     }
+
+    public async Task<int?> GetQuotaAsync(string userId, CancellationToken ct = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, withTracking: false, ct: ct)
+            ?? throw new NotFoundException("User not found.");
+        return user.Quota;
+    }
+
+    public Task ResetQuotasAsync(CancellationToken ct = default) => _userService.ResetQuotasAsync(ct);
 
     public async Task DeleteUserAsync(string userId, UserOutgoingDto user, CancellationToken ct = default)
     {

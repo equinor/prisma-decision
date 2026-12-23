@@ -97,6 +97,11 @@ docker-compose down -v
 - The `api` service runs as root in Docker Compose for local development to avoid SQLite write-permission issues on the named volume.
 - Normal `docker-compose down` keeps your SQLite data. Use `-v` only when you want to reset it.
 
+Internal Development, Test, and Production API instances reset user quotas to 1000 at midnight UTC
+on the first day of each month.
+The reset runs only while an instance is running: missed resets are not recovered, and multiple
+instances may repeat the reset. Public and Research instances do not run the reset service.
+
 ## Database Migrations
 
 Migrations use Entity Framework Core with separate projects for SQLite and SQL Server ([docs](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/projects?tabs=dotnet-core-cli)).

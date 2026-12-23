@@ -75,6 +75,10 @@ namespace PrismaApi.Api.Plugins
             else
             {
                 options.Builder.Services.AddScoped<IUserProvider, InternalUserService>();
+                if (!environment.IsEnvironment("Public") && !environment.IsEnvironment("Research"))
+                {
+                    options.Builder.Services.AddHostedService<UserQuotaResetBackgroundService>();
+                }
             }
             options.Builder.Services.AddScoped<IUserService, UserService>();
 
