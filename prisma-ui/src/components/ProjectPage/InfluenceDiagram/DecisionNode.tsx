@@ -1,6 +1,8 @@
 import { NodeProps } from '@xyflow/react';
 import { useInfluenceDiagramEvidence } from '../../../hooks/useInfluenceDiagramEvidence';
 import { ReactFlowInfluenceNode } from '../../../types';
+import { cn } from '../../../utils/cn';
+import { getDiagramIssueBorderColor } from '../../../utils/getDiagramIssueBorderColor';
 import {
 	IssueCard,
 	IssueCardDeleteMenuItem,
@@ -40,9 +42,10 @@ export const DecisionNode = ({ id, data, selected }: NodeProps<ReactFlowInfluenc
 			>
 				<IssueCard
 					issue={issue}
-					selected={selected}
-					includeBorder
-					className='min-h-35!'
+					className={cn(
+						'min-h-35! border-2',
+						getDiagramIssueBorderColor(issue.type, selected),
+					)}
 					selectedState={selectedOption}
 					onClickState={option => {
 						toggleEvidence(option.id, issue.id);

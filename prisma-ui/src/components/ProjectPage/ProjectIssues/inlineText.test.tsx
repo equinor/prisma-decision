@@ -228,7 +228,7 @@ test.each(['name', 'description'] as const)(
 		const trigger = await within(region).findByRole('button', {
 			name: new RegExp(`^Edit issue ${field}:`),
 		});
-		const card = trigger.closest<HTMLDivElement>('.shadow-tile')!;
+		const card = trigger.closest<HTMLDivElement>('[data-dragging] > div')!;
 		const originalClasses = card.className;
 		expect(
 			within(card).getByRole('button', { name: 'Issue type: Decision' }),
@@ -658,7 +658,7 @@ test.each(views)('%s retains full Edit access beside inline fields', async view 
 	if (view === 'List')
 		await user.click(screen.getByRole('button', { name: 'Edit issue: Existing issue' }));
 	else {
-		const card = name.closest<HTMLDivElement>('.shadow-tile')!;
+		const card = name.closest<HTMLDivElement>('[data-dragging] > div')!;
 		await user.click(within(card).getByRole('button', { name: 'Issue actions' }));
 		await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 	}

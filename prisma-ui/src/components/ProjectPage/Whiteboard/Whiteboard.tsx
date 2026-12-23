@@ -43,35 +43,37 @@ const IssueNode = ({ data, selected }: NodeProps<ReactFlowWhiteboardNode>) => {
 	if (!issue) return null;
 	const cardOpacity = (data.opacity ?? 100) / 100;
 	return (
-		<div
-			className={`overflow-hidden rounded-sm border-2 ${getDiagramIssueBorderColor(issue.type, selected)}`}
+		<IssueCard
+			issue={issue}
+			className={cn(
+				'w-85 overflow-hidden border-2',
+				getDiagramIssueBorderColor(issue.type, selected),
+			)}
 			style={{ opacity: cardOpacity }}
 		>
-			<IssueCard issue={issue} className='w-84'>
-				<IssueCardHeader editable>
-					<IssueCardMenu>
-						<IssueCardEditMenuItem />
-					</IssueCardMenu>
-				</IssueCardHeader>
-				<div className='pb-1'>
-					<div className='text-base leading-6 font-bold'>
-						<IssueTextField issue={issue} field='name' showHint variant='card' />
-					</div>
-					<div className='text-text-tertiary text-sm'>
-						<IssueTextField
-							issue={issue}
-							field='description'
-							className={cn('line-clamp-1', { 'line-clamp-none': expanded })}
-							showHint
-							variant='card'
-						/>
-					</div>
+			<IssueCardHeader editable>
+				<IssueCardMenu>
+					<IssueCardEditMenuItem />
+				</IssueCardMenu>
+			</IssueCardHeader>
+			<div className='pb-1'>
+				<div className='text-base leading-6 font-bold'>
+					<IssueTextField issue={issue} field='name' showHint variant='card' />
 				</div>
-				{(issue.type === 'Decision' || issue.type === 'Uncertainty') && (
-					<IssueCardEditableStates />
-				)}
-			</IssueCard>
-		</div>
+				<div className='text-text-tertiary text-sm'>
+					<IssueTextField
+						issue={issue}
+						field='description'
+						className={cn('line-clamp-1', { 'line-clamp-none': expanded })}
+						showHint
+						variant='card'
+					/>
+				</div>
+			</div>
+			{(issue.type === 'Decision' || issue.type === 'Uncertainty') && (
+				<IssueCardEditableStates />
+			)}
+		</IssueCard>
 	);
 };
 

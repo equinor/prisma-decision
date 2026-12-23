@@ -33,9 +33,8 @@ type IssueCardProps = {
 	selectedState?: Option | Outcome;
 	children: React.ReactNode;
 	className?: string;
-	selected?: boolean;
+	style?: React.CSSProperties;
 	expandWidth?: boolean;
-	includeBorder?: boolean;
 };
 
 export const IssueCard = ({
@@ -49,12 +48,7 @@ export const IssueCard = ({
 	const pointerInteraction = useIssueCardPointerInteraction();
 	return (
 		<IssueCardProvider issue={issue} onClickState={onClickState} selectedState={selectedState}>
-			<CardContainer
-				{...rest}
-				{...pointerInteraction}
-				className={cn('gap-0', className)}
-				issueType={issue.type}
-			>
+			<CardContainer {...rest} {...pointerInteraction} className={cn('gap-0', className)}>
 				{children}
 			</CardContainer>
 		</IssueCardProvider>

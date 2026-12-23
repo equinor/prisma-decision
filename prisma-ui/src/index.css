@@ -50,6 +50,7 @@ input[type='color']::-webkit-color-swatch {
 	--color-unassigned-border: var(--eds-border-interactive-neutral-emphasis-default);
 	--color-unassigned-selected: var(--eds-border-interactive-neutral-emphasis-pressed);
 
+	--color-border-default: var(--eds-border-non-interactive-neutral-default);
 	--color-primary: rgba(var(--eds_primary), 1);
 	--color-primary-resting: rgba(var(--eds_primary_resting), 1);
 	--color-primary-hover: rgba(var(--eds_primary_hover), 1);
