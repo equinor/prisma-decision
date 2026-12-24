@@ -1,0 +1,181 @@
+name: Scan container images
+
+on:
+    pull_request:
+        paths:
+            - "prisma-api/**"
+            - "prisma-ui/**"
+            - ".github/workflows/scan-image.yml"
+            - ".github/scripts/check-base-image.sh"
+            - ".github/scripts/check-base-image.test.sh"
+    push:
+        branches: [main]
+    schedule:
+        - cron: "31 3 * * 1"
+    workflow_dispatch:
+
+permissions: {}
+
+jobs:
+    trivy-scan:
+        name: Trivy scan ${{ matrix.component }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        permissions:
+            contents: read
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - component: api
+                      context: prisma-api/dotnet
+                    - component: solver
+                      context: prisma-api/solver
+                    - component: ui
+                      context: prisma-ui
+        steps:
+            - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  persist-credentials: false
+            - uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
+              with:
+                  version: v0.70.0
+                  cache: false
+            - name: Build image
+              env:
+                  CONTEXT: ${{ matrix.context }}
+              run: docker build --pull --build-arg TARGET_ENVIRONMENTS=prod -t scan-image:baseline "$CONTEXT"
+            - name: Scan vulnerabilities
+              run: |
+                  trivy image --scanners vuln --severity HIGH,CRITICAL \
+                    --format json --output "$RUNNER_TEMP/trivy.json" scan-image:baseline
+                  node -e 'const r = require(process.argv[1]); const n = (r.Results || []).reduce((a, x) => a + (x.Vulnerabilities || []).length, 0); console.log(`HIGH/CRITICAL findings: ${n}`)' "$RUNNER_TEMP/trivy.json" >> "$GITHUB_STEP_SUMMARY"
+            - name: Upload scan report
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: trivy-${{ matrix.component }}-${{ github.run_id }}
+                  path: ${{ runner.temp }}/trivy.json
+                  if-no-files-found: error
+                  retention-days: 7
+
+    update-base:
+        name: Compare and build ${{ matrix.image }} base images
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 90
+        permissions:
+            contents: write
+            pull-requests: write
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - image: node
+                      context: prisma-ui
+                    - image: python
+                      context: prisma-api/solver
+                    - image: dotnet-sdk
+                      context: prisma-api/dotnet
+                    - image: dotnet-aspnet
+                      context: prisma-api/dotnet
+        steps:
+            - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  persist-credentials: false
+            - uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
+              with:
+                  version: v0.70.0
+                  cache: false
+            - name: Compare and build candidates
+              id: candidates
+              env:
+                  IMAGE: ${{ matrix.image }}
+                  CONTEXT: ${{ matrix.context }}
+                  TRIVY_PLATFORM: linux/amd64
+              run: bash .github/scripts/check-base-image.sh
+            - name: Upload current base-image scan
+              if: always() && steps.candidates.outcome != 'skipped'
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: trivy-base-${{ matrix.image }}-${{ github.run_id }}
+                  path: ${{ runner.temp }}/baseline-trivy.json
+                  if-no-files-found: warn
+                  retention-days: 7
+            - name: Propose candidate update
+              if: steps.candidates.outputs.updated == 'true'
+              uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
+              with:
+                  add-paths: ${{ matrix.context }}/Dockerfile
+                  branch: security/base-image-${{ matrix.image }}${{ steps.candidates.outputs.build_status == 'failed' && '-build-failed' || '' }}
+                  commit-message: "chore(security): update ${{ matrix.image }} base image"
+                  title: "chore(security): update ${{ matrix.image }} base image"
+                  draft: ${{ steps.candidates.outputs.build_status == 'failed' }}
+                  body: |
+                      `${{ steps.candidates.outputs.candidate }}`
+                        Updates the base image from `${{ steps.candidates.outputs.baseline }}`
+                        to `${{ steps.candidates.outputs.candidate }}`.
+
+                      ### Candidate builds
+                      ${{ steps.candidates.outputs.build_message }}
+
+                      ${{ steps.candidates.outputs.build_details }}
+
+                      [View build error logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+                      ### Base-image scan comparison
+                      ${{ steps.candidates.outputs.comparison }}
+
+                      ${{ steps.candidates.outputs.age_policy }}
+            - name: Report unsuccessful candidate builds
+              if: steps.candidates.outputs.build_status == 'failed'
+              run: |
+                  echo "::error::All eligible candidate builds failed; a draft PR was proposed for investigation."
+                  exit 1
+
+    update-base-pr:
+        name: Compare and build ${{ matrix.image }} base images (PR)
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 90
+        permissions:
+            contents: read
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - image: node
+                      context: prisma-ui
+                    - image: python
+                      context: prisma-api/solver
+                    - image: dotnet-sdk
+                      context: prisma-api/dotnet
+                    - image: dotnet-aspnet
+                      context: prisma-api/dotnet
+        steps:
+            - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  persist-credentials: false
+            - uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
+              with:
+                  version: v0.70.0
+                  cache: false
+            - name: Compare and build candidates
+              id: candidates
+              env:
+                  IMAGE: ${{ matrix.image }}
+                  CONTEXT: ${{ matrix.context }}
+                  TRIVY_PLATFORM: linux/amd64
+              run: bash .github/scripts/check-base-image.sh
+            - name: Upload current base-image scan
+              if: always() && steps.candidates.outcome != 'skipped'
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: trivy-base-${{ matrix.image }}-${{ github.run_id }}
+                  path: ${{ runner.temp }}/baseline-trivy.json
+                  if-no-files-found: warn
+                  retention-days: 7
+            - name: Report unsuccessful candidate builds
+              if: steps.candidates.outputs.build_status == 'failed'
+              run: |
+                  echo "::error::All eligible candidate builds failed. See the workflow summary and logs."
+                  exit 1
