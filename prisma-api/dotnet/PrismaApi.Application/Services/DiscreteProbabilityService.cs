@@ -1,10 +1,13 @@
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.EntityFrameworkCore;
 using PrismaApi.Application.Interfaces.Repositories;
 using PrismaApi.Application.Interfaces.Services;
 using PrismaApi.Application.Mapping;
 using PrismaApi.Domain.Dtos;
 using PrismaApi.Domain.Entities;
 using PrismaApi.Infrastructure.Caching;
+using PrismaApi.Infrastructure.Context;
+using PrismaApi.Domain.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,28 +20,31 @@ public class DiscreteProbabilityService: IDiscreteProbabilityService
 {
     private readonly IDiscreteProbabilityRepository _discreteProbabilityRepository;
     private readonly IMemoryCache _cache;
+    private readonly AppDbContext _dbContext;
+    private readonly DiscreteRowValidator _validator;
 
-    public DiscreteProbabilityService(IDiscreteProbabilityRepository discreteProbabilityRepository, IMemoryCache cache)
+    public DiscreteProbabilityService(
+        IDiscreteProbabilityRepository discreteProbabilityRepository,
+        IMemoryCache cache,
+        AppDbContext dbContext)
     {
         _discreteProbabilityRepository = discreteProbabilityRepository;
         _cache = cache;
+        _dbContext = dbContext;
+        _validator = new DiscreteRowValidator(dbContext);
     }
 
-    public async Task<List<DiscreteProbabilityDto>> CreateAsync(List<DiscreteProbabilityDto> dtos, CancellationToken ct = default)
-    {
-        var entities = dtos.ToEntities();
-        await _discreteProbabilityRepository.AddRangeAsync(entities, ct);
-        return entities.ToDtos();
-    }
+    public Task<List<DiscreteProbabilityDto>> CreateAsync(
+        List<DiscreteProbabilityDto> dtos,
+        UserOutgoingDto user,
+        CancellationToken ct = default) =>
+        UpsertAsync(dtos, user, ct);
 
-    public async Task<List<DiscreteProbabilityDto>> UpdateAsync(List<DiscreteProbabilityDto> dtos, UserOutgoingDto userDto, CancellationToken ct = default)
-    {
-        var entities = dtos.ToEntitiesWithoutParents();
-        await _discreteProbabilityRepository.UpdateRangeAsync(entities, UserFilter(userDto), ct);
-        var ids = dtos.Select(d => d.Id).ToList();
-        var updated = await _discreteProbabilityRepository.GetByIdsAsync(ids, withTracking: false, filterPredicate: UserFilter(userDto), ct: ct);
-        return updated.ToDtos();
-    }
+    public Task<List<DiscreteProbabilityDto>> UpdateAsync(
+        List<DiscreteProbabilityDto> dtos,
+        UserOutgoingDto userDto,
+        CancellationToken ct = default) =>
+        UpsertAsync(dtos, userDto, ct);
 
     public async Task DeleteAsync(List<Guid> ids, UserOutgoingDto user, CancellationToken ct = default)
     {
@@ -73,4 +79,42 @@ public class DiscreteProbabilityService: IDiscreteProbabilityService
 
     private static Expression<Func<DiscreteProbability, bool>> ProjectFilter(HashSet<Guid> projectIds)
         => e => projectIds.Contains(e.ProjectId);
+
+    private async Task<List<DiscreteProbabilityDto>> UpsertAsync(
+        IEnumerable<DiscreteProbabilityDto> dtos,
+        UserOutgoingDto user,
+        CancellationToken ct)
+    {
+        var entities = new List<DiscreteProbability>();
+        foreach (var dto in dtos)
+        {
+            await _validator.ValidateProbabilityAsync(dto, user, ct);
+            dto.ParentOutcomeIds = dto.ParentOutcomeIds.Distinct().Order().ToList();
+            dto.ParentOptionIds = dto.ParentOptionIds.Distinct().Order().ToList();
+            dto.Id = IdGenerationUtils.GetDeterministicIdDiscreteRow(
+                dto.UncertaintyId,
+                dto.ParentOutcomeIds,
+                dto.ParentOptionIds);
+            entities.Add(dto.ToEntity());
+        }
+
+        var ids = entities.Select(entity => entity.Id).ToList();
+        var existingById = await _dbContext.DiscreteProbabilities
+            .Where(entity => ids.Contains(entity.Id))
+            .ToDictionaryAsync(entity => entity.Id, ct);
+        foreach (var entity in entities)
+        {
+            if (existingById.TryGetValue(entity.Id, out var existing))
+            {
+                existing.Data = entity.Data;
+            }
+            else
+            {
+                await _dbContext.DiscreteProbabilities.AddAsync(entity, ct);
+            }
+        }
+
+        await _dbContext.SaveChangesAsync(ct);
+        return entities.ToDtos();
+    }
 }

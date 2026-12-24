@@ -26,10 +26,11 @@ public class DiscreteUtilitiesController : PrismaBaseEntityController
     [HttpPost("discrete_utilities")]
     public async Task<ActionResult<List<DiscreteUtilityDto>>> CreateDiscreteUtilities([FromBody] List<DiscreteUtilityDto> dtos, CancellationToken ct = default)
     {
+        UserOutgoingDto user = HttpContext.GetLoadedUser();
         await BeginTransactionAsync(ct);
         try
         {
-            var result = await _discreteUtilityService.CreateAsync(dtos);
+            var result = await _discreteUtilityService.CreateAsync(dtos, user, ct);
             await CommitTransactionAsync(ct);
             return Ok(result);
         }

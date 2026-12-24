@@ -152,12 +152,30 @@ export const discreteProbabilitySchema = z.object({
 	project_id: z.guid(),
 });
 
+export const discreteProbabilityRowSchema = z.object({
+	id: z.guid(),
+	parent_option_ids: z.array(z.guid()),
+	parent_outcome_ids: z.array(z.guid()),
+	values: z.record(z.guid(), z.number().min(0).max(1)),
+	uncertainty_id: z.guid(),
+	project_id: z.guid(),
+});
+
 export const discreteUtilitiesSchema = z.object({
 	id: z.guid(),
 	utility_value: z.number(),
 	value_metric_id: z.guid(),
 	parent_option_ids: z.array(z.guid()),
 	parent_outcome_ids: z.array(z.guid()),
+	utility_id: z.guid(),
+	project_id: z.guid(),
+});
+
+export const discreteUtilityRowSchema = z.object({
+	id: z.guid(),
+	parent_option_ids: z.array(z.guid()),
+	parent_outcome_ids: z.array(z.guid()),
+	values: z.record(z.guid(), z.number()),
 	utility_id: z.guid(),
 	project_id: z.guid(),
 });
@@ -264,8 +282,8 @@ export const projectImportSchema = z.object({
 	issues: z.array(issueSchema).optional(),
 	edges: z.array(edgeSchema).optional(),
 	strategies: z.array(strategySchema).optional(),
-	discrete_probabilities: z.array(discreteProbabilitySchema).optional(),
-	discrete_utilities: z.array(discreteUtilitiesSchema).optional(),
+	discrete_probabilities: z.array(discreteProbabilityRowSchema).optional(),
+	discrete_utilities: z.array(discreteUtilityRowSchema).optional(),
 	restriction_tables: z.array(restrictionTableSchema).optional(),
 	board_nodes: z.array(whiteboardNode).optional(),
 	board_sheets: z.array(whiteboardSheet).optional(),
@@ -366,6 +384,8 @@ export type ProjectRole = z.infer<typeof projectRoleSchema>;
 export type InfluenceNode = z.infer<typeof influenceNodeSchema>;
 export type DiscreteProbability = z.infer<typeof discreteProbabilitySchema>;
 export type DiscreteUtility = z.infer<typeof discreteUtilitiesSchema>;
+export type DiscreteProbabilityRow = z.infer<typeof discreteProbabilityRowSchema>;
+export type DiscreteUtilityRow = z.infer<typeof discreteUtilityRowSchema>;
 export type UtilityTable = z.infer<typeof utilityTableSchema>;
 export type ProjectImportFile = z.infer<typeof projectImportFile>;
 export type ProjectImportData = z.infer<typeof projectImportSchema>;

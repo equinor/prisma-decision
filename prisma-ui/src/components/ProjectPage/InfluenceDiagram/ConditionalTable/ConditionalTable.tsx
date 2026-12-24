@@ -1,5 +1,5 @@
 import { TextField, Tooltip } from '@equinor/eds-core-react/next';
-import { ComponentProps, createContext, ReactNode, use, useState } from 'react';
+import { ComponentProps, createContext, ReactNode, use, useEffect, useState } from 'react';
 import { cn } from '../../../../utils/cn';
 import { ParentTypeIndicator } from '../../../common/ParentTypeIndicator';
 import {
@@ -100,6 +100,7 @@ const Row = ({ children }: { children: ReactNode }) => <tr>{children}</tr>;
 
 const NumberCell = ({ id, value, onCommit, ...props }: NumberCellProps) => {
 	const [text, setText] = useState(String(Math.round(value * 100) / 100));
+	useEffect(() => setText(String(Math.round(value * 100) / 100)), [value]);
 	const restricted = use(RestrictedCellsContext).includes(id);
 	return (
 		<td className='text-right'>
@@ -119,6 +120,10 @@ const NumberCell = ({ id, value, onCommit, ...props }: NumberCellProps) => {
 						value={text}
 						onChange={event => setText(event.target.value)}
 						onBlur={() => {
+							if (text.trim() === '') {
+								onCommit(null);
+								return;
+							}
 							const parsedValue = Number.parseFloat(text) || 0;
 							setText(String(parsedValue));
 							if (parsedValue !== value) onCommit(parsedValue);
@@ -155,7 +160,7 @@ type ConditionalTableProps = {
 type NumberCellProps = {
 	id: string;
 	value: number;
-	onCommit: (value: number) => void;
+	onCommit: (value: number | null) => void;
 	min?: number;
 	max?: number;
 };

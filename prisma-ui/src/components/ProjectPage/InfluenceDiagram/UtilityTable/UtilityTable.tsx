@@ -1,11 +1,15 @@
 import { Button, Icon } from '@equinor/eds-core-react';
 import { close } from '@equinor/eds-icons';
-import { useUpdateDiscreteUtilities } from '../../../../hooks/api/useUpdateDiscreteUtilities';
-import { Issue } from '../../../../validators';
+import {
+	useDeleteDiscreteUtility,
+	useUpdateDiscreteUtilities,
+} from '../../../../hooks/api/useUpdateDiscreteUtilities';
+import { DiscreteUtility, Issue } from '../../../../validators';
 import { CardContainer } from '../../../common/Cards/CardContainer';
 import { ConditionalTable } from '../ConditionalTable/ConditionalTable';
 import { ResetUtilitiesButton } from './ResetUtilitiesButton';
 import { useUtilityTable } from './useUtilityTable';
+import { buildRowKey } from '../ProbabilityTable/utils';
 
 export const UtilityTable = ({ issue, selected, onClose }: UtilityTableProps) => (
 	<CardContainer
@@ -27,8 +31,9 @@ export const UtilityTable = ({ issue, selected, onClose }: UtilityTableProps) =>
 );
 
 export const UtilityConditionalTable = ({ issue }: { issue: Issue }) => {
-	const { parents, rows, lookups } = useUtilityTable(issue);
+	const { parents, rows, lookups, sparseRows } = useUtilityTable(issue);
 	const { mutate: updateUtility } = useUpdateDiscreteUtilities();
+	const { mutate: deleteUtility } = useDeleteDiscreteUtility();
 	return (
 		<ConditionalTable parents={parents} rows={rows} lookups={lookups}>
 			<ConditionalTable.Head>
@@ -37,14 +42,32 @@ export const UtilityConditionalTable = ({ issue }: { issue: Issue }) => {
 			<ConditionalTable.Body>
 				{rows.map(row => (
 					<ConditionalTable.Row key={row.rowKey}>
-						{row.values.map(utility => (
+						{(row.values as DiscreteUtility[]).map(utility => (
 							<ConditionalTable.NumberCell
-								key={utility.id + utility.utility_value}
+								key={utility.id}
 								id={utility.id}
 								value={utility.utility_value}
-								onCommit={utility_value =>
-									updateUtility({ ...utility, utility_value })
-								}
+								onCommit={utilityValue => {
+									const sparseRow = sparseRows.find(
+										sparse =>
+											buildRowKey(
+												sparse.parent_option_ids,
+												sparse.parent_outcome_ids,
+											) === row.rowKey,
+									);
+									if (utilityValue === null) {
+										if (sparseRow) deleteUtility(sparseRow.id);
+										return;
+									}
+									updateUtility({
+										id: sparseRow?.id ?? crypto.randomUUID(),
+										utility_id: issue.utility.id,
+										project_id: issue.project_id,
+										parent_option_ids: utility.parent_option_ids,
+										parent_outcome_ids: utility.parent_outcome_ids,
+										values: { [utility.value_metric_id]: utilityValue },
+									});
+								}}
 							/>
 						))}
 					</ConditionalTable.Row>

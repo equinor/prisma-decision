@@ -80,10 +80,10 @@ public static class ProjectMappingExtensions
             StakeholderMatrixEntries = entity.StakeholderMatrixEntries.ToOutgoingDtos(),
             DiscreteProbabilities = entity.Issues
                 .SelectMany(issue => issue.Uncertainty?.DiscreteProbabilities ?? [])
-                .ToOutgoingDtos(),
+                .ToDtos(),
             DiscreteUtilities = entity.Issues
                 .SelectMany(issue => issue.Utility?.DiscreteUtilities ?? [])
-                .ToOutgoingDtos(),
+                .ToDtos(),
             RestrictionTables = (restrictionTables ?? []).ToOutgoingDtos(),
         };
     }

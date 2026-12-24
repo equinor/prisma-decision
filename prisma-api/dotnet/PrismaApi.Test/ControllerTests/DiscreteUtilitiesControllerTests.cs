@@ -1,6 +1,7 @@
 using System.Net;
 using PrismaApi.Domain.Constants;
 using PrismaApi.Domain.Dtos;
+using PrismaApi.Domain.Utilities;
 using PrismaApi.Test.Configuration.Extensions;
 using PrismaApi.Test.Fixture;
 
@@ -24,7 +25,7 @@ public class DiscreteUtilitiesControllerTests : PrismaApiControllerTestBase
         using var scope = _fixture.UserScope();
 
         var utilityId = _fixture.TestArgs.UtilityIssueId;
-        var discreteUtilityId = Guid.NewGuid();
+        var discreteUtilityId = IdGenerationUtils.GetDeterministicIdDiscreteRow(utilityId, [], []);
         var createPayload = new List<DiscreteUtilityDto>
         {
             new()
@@ -32,8 +33,10 @@ public class DiscreteUtilitiesControllerTests : PrismaApiControllerTestBase
                 Id = discreteUtilityId,
                 UtilityId = utilityId,
                 ProjectId = _fixture.TestArgs.TestProjectId,
-                ValueMetricId = DomainConstants.DefaultValueMetricId,
-                UtilityValue = 3.14
+                Values = new Dictionary<Guid, double>
+                {
+                    [DomainConstants.DefaultValueMetricId] = 3.14
+                }
             }
         };
 
@@ -96,15 +99,22 @@ public class DiscreteUtilitiesControllerTests : PrismaApiControllerTestBase
                 Id = discreteUtilityId,
                 UtilityId = utilityId,
                 ProjectId = _fixture.TestArgs.TestProjectId,
-                ValueMetricId = DomainConstants.DefaultValueMetricId,
-                UtilityValue = 4.5
+                Values = new Dictionary<Guid, double>
+                {
+                    [DomainConstants.DefaultValueMetricId] = 4.5
+                }
             }
         };
 
         var updateResponse = await Client.TestClientPutAsync<List<DiscreteUtilityDto>>("discrete_utilities", updatePayload);
 
         Assert.Equal(HttpStatusCode.OK, updateResponse.Response.StatusCode);
-        Assert.Contains(updateResponse.Value, utility => utility.Id == discreteUtilityId && utility.UtilityValue == 4.5);
+        var expectedId = IdGenerationUtils.GetDeterministicIdDiscreteRow(utilityId, [], []);
+        Assert.Contains(
+            updateResponse.Value,
+            utility =>
+                utility.Id == expectedId &&
+                utility.Values[DomainConstants.DefaultValueMetricId] == 4.5);
     }
 
     [Fact]

@@ -30,7 +30,7 @@ public class DiscreteProbabilityRepository : BaseRepository<DiscreteProbability,
                 continue;
             }
 
-            entity.Probability = incomingEntity.Probability;
+            entity.Data = incomingEntity.Data;
         }
 
         await DbContext.SaveChangesAsync(ct);
@@ -38,8 +38,6 @@ public class DiscreteProbabilityRepository : BaseRepository<DiscreteProbability,
 
     protected override IQueryable<DiscreteProbability> Query()
     {
-        return DbContext.DiscreteProbabilities
-            .Include(dp => dp.ParentOutcomes)
-            .Include(dp => dp.ParentOptions);
+        return DbContext.DiscreteProbabilities;
     }
 }

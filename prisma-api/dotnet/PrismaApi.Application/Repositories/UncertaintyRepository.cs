@@ -42,9 +42,6 @@ public class UncertaintyRepository : BaseRepository<Uncertainty, Guid>, IUncerta
     {
         return DbContext.Uncertainties
             .Include(u => u.Outcomes)
-            .Include(u => u.DiscreteProbabilities)
-                .ThenInclude(dp => dp.ParentOutcomes)
-            .Include(u => u.DiscreteProbabilities)
-                .ThenInclude(dp => dp.ParentOptions);
+            .Include(u => u.DiscreteProbabilities);
     }
 }

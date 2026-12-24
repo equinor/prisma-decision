@@ -30,7 +30,7 @@ public class DiscreteUtilityRepository : BaseRepository<DiscreteUtility, Guid>, 
                 continue;
             }
 
-            entity.UtilityValue = incomingEntity.UtilityValue;
+            entity.Data = incomingEntity.Data;
         }
 
         await DbContext.SaveChangesAsync(ct);
@@ -38,8 +38,6 @@ public class DiscreteUtilityRepository : BaseRepository<DiscreteUtility, Guid>, 
 
     protected override IQueryable<DiscreteUtility> Query()
     {
-        return DbContext.DiscreteUtilities
-            .Include(du => du.ParentOutcomes)
-            .Include(du => du.ParentOptions);
+        return DbContext.DiscreteUtilities;
     }
 }

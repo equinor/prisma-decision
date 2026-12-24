@@ -16,7 +16,7 @@ export const useProbablityTable = (issue: Issue) => {
 	const { edges } = useSelectedProjectEdges();
 	const { restrictionTables } = useSelectedProjectRestrictionTables();
 	const childOutcomes = sortByCreatedAt(issue.uncertainty.outcomes);
-	const { data: probabilityTables } = useGetProbabilityTables();
+	const { data: probabilityTables, rows: sparseRows } = useGetProbabilityTables();
 	const discreteProbabilities =
 		probabilityTables.find(pt => pt.issue_id === issue.id)?.discrete_probabilities || [];
 	const restrictedEntries = useMemo(
@@ -26,6 +26,7 @@ export const useProbablityTable = (issue: Issue) => {
 
 	return {
 		childOutcomes,
+		sparseRows: sparseRows.filter(row => row.uncertainty_id === issue.uncertainty.id),
 		restrictedCells: getRestrictedProbabilityIds(discreteProbabilities, restrictedEntries),
 		...getDiscreteValueRows(discreteProbabilities, issues),
 	};

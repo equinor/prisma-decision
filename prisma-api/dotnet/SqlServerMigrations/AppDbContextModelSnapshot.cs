@@ -301,12 +301,9 @@ namespace PrismaApi.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<Guid>("OutcomeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<double?>("Probability")
-                        .HasPrecision(53)
-                        .HasColumnType("float(53)");
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uniqueidentifier");
@@ -319,43 +316,11 @@ namespace PrismaApi.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OutcomeId");
-
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("UncertaintyId");
 
-                    b.ToTable("DiscreteProbabilities");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteProbabilityParentOption", b =>
-                {
-                    b.Property<Guid>("DiscreteProbabilityId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ParentOptionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("DiscreteProbabilityId", "ParentOptionId");
-
-                    b.HasIndex("ParentOptionId");
-
-                    b.ToTable("DiscreteProbabilityParentOptions");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteProbabilityParentOutcome", b =>
-                {
-                    b.Property<Guid>("DiscreteProbabilityId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ParentOutcomeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("DiscreteProbabilityId", "ParentOutcomeId");
-
-                    b.HasIndex("ParentOutcomeId");
-
-                    b.ToTable("DiscreteProbabilityParentOutcomes");
+                    b.ToTable("DiscreteProbabilityRows", (string)null);
                 });
 
             modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteUtility", b =>
@@ -367,6 +332,10 @@ namespace PrismaApi.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uniqueidentifier");
 
@@ -376,52 +345,13 @@ namespace PrismaApi.Infrastructure.Migrations
                     b.Property<Guid>("UtilityId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<double?>("UtilityValue")
-                        .HasPrecision(53)
-                        .HasColumnType("float(53)");
-
-                    b.Property<Guid>("ValueMetricId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("UtilityId");
 
-                    b.HasIndex("ValueMetricId");
-
-                    b.ToTable("DiscreteUtilities");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteUtilityParentOption", b =>
-                {
-                    b.Property<Guid>("DiscreteUtilityId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ParentOptionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("DiscreteUtilityId", "ParentOptionId");
-
-                    b.HasIndex("ParentOptionId");
-
-                    b.ToTable("DiscreteUtilityParentOptions");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteUtilityParentOutcome", b =>
-                {
-                    b.Property<Guid>("DiscreteUtilityId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ParentOutcomeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("DiscreteUtilityId", "ParentOutcomeId");
-
-                    b.HasIndex("ParentOutcomeId");
-
-                    b.ToTable("DiscreteUtilityParentOutcomes");
+                    b.ToTable("DiscreteUtilityRows", (string)null);
                 });
 
             modelBuilder.Entity("PrismaApi.Domain.Entities.Edge", b =>
@@ -1341,12 +1271,6 @@ namespace PrismaApi.Infrastructure.Migrations
 
             modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteProbability", b =>
                 {
-                    b.HasOne("PrismaApi.Domain.Entities.Outcome", "Outcome")
-                        .WithMany()
-                        .HasForeignKey("OutcomeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("PrismaApi.Domain.Entities.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
@@ -1356,52 +1280,12 @@ namespace PrismaApi.Infrastructure.Migrations
                     b.HasOne("PrismaApi.Domain.Entities.Uncertainty", "Uncertainty")
                         .WithMany("DiscreteProbabilities")
                         .HasForeignKey("UncertaintyId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Outcome");
 
                     b.Navigation("Project");
 
                     b.Navigation("Uncertainty");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteProbabilityParentOption", b =>
-                {
-                    b.HasOne("PrismaApi.Domain.Entities.DiscreteProbability", "DiscreteProbability")
-                        .WithMany("ParentOptions")
-                        .HasForeignKey("DiscreteProbabilityId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PrismaApi.Domain.Entities.Option", "ParentOption")
-                        .WithMany()
-                        .HasForeignKey("ParentOptionId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("DiscreteProbability");
-
-                    b.Navigation("ParentOption");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteProbabilityParentOutcome", b =>
-                {
-                    b.HasOne("PrismaApi.Domain.Entities.DiscreteProbability", "DiscreteProbability")
-                        .WithMany("ParentOutcomes")
-                        .HasForeignKey("DiscreteProbabilityId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PrismaApi.Domain.Entities.Outcome", "ParentOutcome")
-                        .WithMany()
-                        .HasForeignKey("ParentOutcomeId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("DiscreteProbability");
-
-                    b.Navigation("ParentOutcome");
                 });
 
             modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteUtility", b =>
@@ -1418,55 +1302,9 @@ namespace PrismaApi.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("PrismaApi.Domain.Entities.ValueMetric", "ValueMetric")
-                        .WithMany()
-                        .HasForeignKey("ValueMetricId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.Navigation("Project");
 
                     b.Navigation("Utility");
-
-                    b.Navigation("ValueMetric");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteUtilityParentOption", b =>
-                {
-                    b.HasOne("PrismaApi.Domain.Entities.DiscreteUtility", "DiscreteUtility")
-                        .WithMany("ParentOptions")
-                        .HasForeignKey("DiscreteUtilityId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PrismaApi.Domain.Entities.Option", "ParentOption")
-                        .WithMany()
-                        .HasForeignKey("ParentOptionId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("DiscreteUtility");
-
-                    b.Navigation("ParentOption");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteUtilityParentOutcome", b =>
-                {
-                    b.HasOne("PrismaApi.Domain.Entities.DiscreteUtility", "DiscreteUtility")
-                        .WithMany("ParentOutcomes")
-                        .HasForeignKey("DiscreteUtilityId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PrismaApi.Domain.Entities.Outcome", "ParentOutcome")
-                        .WithMany()
-                        .HasForeignKey("ParentOutcomeId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("DiscreteUtility");
-
-                    b.Navigation("ParentOutcome");
                 });
 
             modelBuilder.Entity("PrismaApi.Domain.Entities.Edge", b =>
@@ -1908,20 +1746,6 @@ namespace PrismaApi.Infrastructure.Migrations
             modelBuilder.Entity("PrismaApi.Domain.Entities.Decision", b =>
                 {
                     b.Navigation("Options");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteProbability", b =>
-                {
-                    b.Navigation("ParentOptions");
-
-                    b.Navigation("ParentOutcomes");
-                });
-
-            modelBuilder.Entity("PrismaApi.Domain.Entities.DiscreteUtility", b =>
-                {
-                    b.Navigation("ParentOptions");
-
-                    b.Navigation("ParentOutcomes");
                 });
 
             modelBuilder.Entity("PrismaApi.Domain.Entities.Issue", b =>

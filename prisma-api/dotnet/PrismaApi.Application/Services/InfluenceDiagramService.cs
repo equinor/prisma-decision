@@ -53,8 +53,10 @@ public class InfluenceDiagramService : IInfluenceDiagramService
             projectId = projectId,
             issues = issueEntities.ToOutgoingDtos(),
             edges = edgeEntities.ToOutgoingDtos(),
-            discreteProbabilities = discreteProbabilities.ToDtos(),
-            discreteUtilities = discreteUtilities.ToDtos(),
+            discreteProbabilities = discreteProbabilities.ToDtos()
+                .ExpandProbabilityRows(issueEntities.ToOutgoingDtos(), edgeEntities.ToOutgoingDtos()),
+            discreteUtilities = discreteUtilities.ToDtos()
+                .ExpandUtilityRows(issueEntities.ToOutgoingDtos(), edgeEntities.ToOutgoingDtos()),
             restrictionTables = restrictionTables.ToOutgoingDtos(),
         };
 

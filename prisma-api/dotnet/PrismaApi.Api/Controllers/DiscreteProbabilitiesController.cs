@@ -26,10 +26,11 @@ public class DiscreteProbabilitiesController : PrismaBaseEntityController
     [HttpPost("discrete_probabilities")]
     public async Task<ActionResult<List<DiscreteProbabilityDto>>> CreateDiscreteProbabilities([FromBody] List<DiscreteProbabilityDto> dtos, CancellationToken ct = default)
     {
+        UserOutgoingDto user = HttpContext.GetLoadedUser();
         await BeginTransactionAsync(ct);
         try
         {
-            var result = await _discreteProbabilityService.CreateAsync(dtos);
+            var result = await _discreteProbabilityService.CreateAsync(dtos, user, ct);
             await CommitTransactionAsync(ct);
             return Ok(result);
         }

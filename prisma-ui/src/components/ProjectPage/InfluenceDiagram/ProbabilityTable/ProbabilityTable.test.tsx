@@ -18,6 +18,7 @@ test('disables restricted probabilities and accepts a fully restricted row witho
 		node: { ...base.node, id: 'parent-node', issue_id: 'parent' },
 		decision: {
 			...base.decision,
+			type: 'Focus',
 			options: [
 				{ ...option, id: 'allowed', name: 'Allowed option' },
 				{ ...option, id: 'restricted', name: 'Restricted option' },
@@ -63,12 +64,11 @@ test('disables restricted probabilities and accepts a fully restricted row witho
 		['probabilityTables'],
 		parent.decision.options.map(option => ({
 			id: `probability-${option.id}`,
-			outcome_id: outcome.id,
 			uncertainty_id: issue.uncertainty.id,
 			project_id: project.id,
 			parent_option_ids: [option.id],
 			parent_outcome_ids: [],
-			probability: 0.4,
+			values: { [outcome.id]: 0.4 },
 		})),
 	);
 
