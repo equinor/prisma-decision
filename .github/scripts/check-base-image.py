@@ -411,7 +411,7 @@ class BaseImageScanner:
         self.write_summary(
             f"### {self.image} base-image comparison\n"
             + (f"{age_policy}\n" if self.image.startswith("dotnet-") else "")
-            + f"{comparison}\n"
+            + f"{comparison}\n\n"
         )
         self.write_output(
             f"comparison<<SCAN_COMPARISON\n{comparison}\nSCAN_COMPARISON\nage_policy={age_policy}\n"
@@ -435,6 +435,13 @@ class BaseImageScanner:
         candidate_file = self.temp / "Dockerfile.candidate"
         for name, digest, counts in candidates:
             if counts >= baseline_counts:
+                message = (
+                    f"Skipped `{name}@{digest}`: vulnerability counts {counts} "
+                    f"are not lower than the current base {baseline_counts} "
+                    "(critical, high, medium, low; compared in order)."
+                )
+                print(message, flush=True)
+                self.write_summary(f"{message}\n\n")
                 continue
             candidate = f"{name}@{digest}"
             candidate_file.write_text(

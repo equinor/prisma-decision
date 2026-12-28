@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import os
 import subprocess
 import tempfile
@@ -14,6 +16,46 @@ SPEC.loader.exec_module(scanner_module)
 
 
 class CandidateBuildTests(unittest.TestCase):
+    def test_skipped_candidates_explain_the_comparison(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            env = {
+                "IMAGE": "python",
+                "CONTEXT": str(root),
+                "RUNNER_TEMP": str(root),
+                "GITHUB_OUTPUT": str(root / "output"),
+                "GITHUB_STEP_SUMMARY": str(root / "summary"),
+            }
+            baseline = (0, 55, 89, 70)
+            candidates = [
+                ("python:3.11.17-slim", "sha256:worse", (0, 69, 144, 93)),
+                ("python:3.11.16-slim", "sha256:equal", baseline),
+            ]
+            log = io.StringIO()
+            with (
+                patch.dict(os.environ, env, clear=True),
+                patch.object(scanner_module.subprocess, "run") as build,
+                contextlib.redirect_stdout(log),
+            ):
+                scanner = scanner_module.BaseImageScanner()
+                scanner.baseline = "python:3.11-slim@sha256:baseline"
+                scanner.write_comparison(baseline, candidates)
+                scanner.try_candidates(baseline, candidates)
+
+            build.assert_not_called()
+            summary = (root / "summary").read_text(encoding="utf-8")
+            message = (
+                "Skipped `python:3.11.17-slim@sha256:worse`: vulnerability counts "
+                "(0, 69, 144, 93) are not lower than the current base (0, 55, 89, 70) "
+                "(critical, high, medium, low; compared in order)."
+            )
+            self.assertIn(f"\n\n{message}\n", summary)
+            self.assertIn(message, log.getvalue())
+            self.assertIn("Skipped `python:3.11.16-slim@sha256:equal`", summary)
+            self.assertIn(
+                "updated=false\n", (root / "output").read_text(encoding="utf-8")
+            )
+
     def test_failed_builds_do_not_propose_an_update(self):
         for use_candidate_file in (False, True):
             with (
@@ -54,6 +96,7 @@ class CandidateBuildTests(unittest.TestCase):
                         [
                             ("node:22.1", "sha256:first", (0, 0, 0, 0)),
                             ("node:22.2", "sha256:second", (1, 0, 0, 0)),
+                            ("node:22.3", "sha256:worse", (2, 1, 0, 0)),
                         ],
                     )
 
@@ -65,6 +108,7 @@ class CandidateBuildTests(unittest.TestCase):
                 self.assertIn("build failed (exit 2)", output)
                 self.assertNotIn("\ncandidate=", output)
                 self.assertIn("no update will be proposed", summary)
+                self.assertIn("Skipped `node:22.3@sha256:worse`", summary)
                 self.assertEqual(
                     "FROM node:22\n", dockerfile.read_text(encoding="utf-8")
                 )
