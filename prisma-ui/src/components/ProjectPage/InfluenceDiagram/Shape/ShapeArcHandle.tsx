@@ -5,7 +5,8 @@ import { Handle, Position, useConnection, useNodes, useStore } from '@xyflow/rea
 import { useState } from 'react';
 import { useSelectedProjectIssues } from '../../../../hooks/useSelectedProjectIssues';
 import { ReactFlowInfluenceNode } from '../../../../types';
-import { issueTypeTones } from '../../../../utils/issueTypeTones';
+import { cn } from '../../../../utils/cn';
+import { getIssueLabelColor } from '../../../../utils/getIssueLabelColor';
 import { IssueTypeIcon } from '../../../common/IssueTypeIcon';
 
 export const ShapeArcHandle = ({ nodeId }: { nodeId: string }) => {
@@ -99,9 +100,12 @@ export const ShapeArcHandle = ({ nodeId }: { nodeId: string }) => {
 								>
 									<Badge
 										aria-hidden
-										tone={issueTypeTones[issue.type]}
+										tone='neutral'
 										emphasis='medium'
-										className='flex h-7! w-9! items-center! justify-center! rounded-full! px-2!  text-(--eds-color-text-neutral-subtle)! [&_.eds-icon]:size-5!'
+										className={cn(
+											'flex h-7! w-9! items-center! justify-center! rounded-full! px-2! [&_.eds-icon]:size-5!',
+											getIssueLabelColor(issue.type),
+										)}
 									>
 										<IssueTypeIcon type={issue.type} />
 									</Badge>

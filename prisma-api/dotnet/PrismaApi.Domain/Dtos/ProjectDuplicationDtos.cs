@@ -10,6 +10,8 @@ public class FullProjectForDuplicationDto : ProjectOutgoingDto
     public List<StrategyOutgoingDto> strategies { get; set; } = new();
     [JsonPropertyName("objectives")]
     public List<ObjectiveOutgoingDto> objectives { get; set; } = new();
+    [JsonPropertyName("objective_edges")]
+    public List<ObjectiveEdgeOutgoingDto> ObjectiveEdges { get; set; } = new();
     [JsonPropertyName("issues")]
     public List<IssueOutgoingDto> Issues { get; set; } = new();
     [JsonPropertyName("edges")]

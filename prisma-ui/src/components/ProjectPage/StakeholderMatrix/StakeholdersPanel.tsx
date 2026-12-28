@@ -1,5 +1,4 @@
-import { Tooltip } from '@equinor/eds-core-react';
-import { Button, Icon, TextField } from '@equinor/eds-core-react/next';
+import { Button, Icon, TextField, Tooltip } from '@equinor/eds-core-react/next';
 import { search, sheet_right_position } from '@equinor/eds-icons';
 import { useSelectedProjectStakeholders } from '../../../hooks/useSelectedProjectStakeholders';
 import { CreateStakeholderMatrix } from './CreateStakeholderMatrix';

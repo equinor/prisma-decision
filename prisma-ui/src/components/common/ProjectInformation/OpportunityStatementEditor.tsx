@@ -1,4 +1,5 @@
-import { Button, Icon, Tooltip } from '@equinor/eds-core-react';
+import { Button, Icon } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { format_bold, format_list_bulleted, format_list_numbered } from '@equinor/eds-icons';
 import Link from '@tiptap/extension-link';
 import { EditorContent, useEditor } from '@tiptap/react';

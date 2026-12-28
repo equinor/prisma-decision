@@ -1,22 +1,34 @@
 import { Button, Dialog, DialogContent, Icon } from '@equinor/eds-core-react';
+import { Button as NextButton } from '@equinor/eds-core-react/next';
 import { delete_to_trash } from '@equinor/eds-icons';
 import { useState } from 'react';
 import { useDeleteObjective } from '../../../hooks/api/useDeleteObjective';
 import { Objective } from '../../../validators';
 
-export const DeleteObjectiveDialog = ({ objective }: DeleteObjectiveProps) => {
+export const DeleteObjectiveDialog = ({ objective, label }: DeleteObjectiveProps) => {
 	const [isOpen, setIsOpen] = useState(false);
 	const { mutate: deleteObjective } = useDeleteObjective();
 	return (
 		<>
-			<Button
-				variant='ghost_icon'
-				onPointerDown={() => {
-					setIsOpen(true);
-				}}
-			>
-				<Icon data={delete_to_trash} />
-			</Button>
+			{label ? (
+				<NextButton
+					variant='ghost'
+					tone='danger'
+					className='gap-2! px-3!'
+					onClick={() => setIsOpen(true)}
+				>
+					<Icon
+						data={delete_to_trash}
+						size={16}
+						className='text-(--eds-color-text-neutral-subtle)!'
+					/>
+					{label}
+				</NextButton>
+			) : (
+				<Button variant='ghost_icon' onPointerDown={() => setIsOpen(true)}>
+					<Icon data={delete_to_trash} />
+				</Button>
+			)}
 			{isOpen && (
 				<Dialog
 					open
@@ -53,4 +65,6 @@ export const DeleteObjectiveDialog = ({ objective }: DeleteObjectiveProps) => {
 
 type DeleteObjectiveProps = {
 	objective: Objective;
+	/** Shows a text button instead of an icon button. */
+	label?: string;
 };

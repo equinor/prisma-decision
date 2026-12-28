@@ -20,7 +20,7 @@ export const CreateObjective = () => {
 		<form aria-label='Create objective' className='w-full' onSubmit={handleSubmit}>
 			<fieldset
 				disabled={pending}
-				className='grid w-full items-start gap-3 [@media(min-width:1130px)]:grid-cols-[minmax(180px,1fr)_minmax(240px,1.4fr)_240px_auto]'
+				className='grid w-full items-start gap-3 [@media(min-width:1130px)]:grid-cols-[minmax(180px,1fr)_minmax(240px,1.4fr)_max-content_auto]'
 			>
 				<TextField
 					aria-label='Objective name'

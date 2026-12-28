@@ -44,8 +44,8 @@ export const DecisionsBoard = ({ issues, activeDraft, setActiveDraft }: FocusBoa
 );
 
 const uncertaintyColumns = [
-	{ label: 'Key', isKey: true, colorClassName: 'bg-green-300/25' },
-	{ label: 'Not key', isKey: false, colorClassName: 'bg-gray-300/25' },
+	{ label: 'Key', isKey: true, colorClassName: undefined },
+	{ label: 'Not key', isKey: false, colorClassName: 'bg-(--eds-color-bg-canvas)' },
 ] as const;
 const uncertaintyColumnIds = uncertaintyColumns.map(column => column.label);
 

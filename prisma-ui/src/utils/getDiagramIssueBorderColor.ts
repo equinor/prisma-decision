@@ -1,21 +1,13 @@
 import { IssueType } from '../validators';
+import { cn } from './cn';
 
-export const getDiagramIssueBorderColor = (type: IssueType, selected: boolean) => {
-	return selected ? diagramSelectedIssueBorderColors[type] : diagramIssueBorderColors[type];
-};
-
-const diagramIssueBorderColors: Record<IssueType, string> = {
-	Unassigned: 'border-red-300/40',
-	Decision: 'border-[#FF9200]/40',
-	Uncertainty: 'border-[#40D38F]/40',
-	Utility: 'border-[#52C0FF]/40',
-	Fact: 'border-gray-300/40',
-};
-
-const diagramSelectedIssueBorderColors: Record<IssueType, string> = {
-	Unassigned: 'border-red-300',
-	Decision: 'border-[#FF9200]',
-	Uncertainty: 'border-[#40D38F]',
-	Utility: 'border-[#52C0FF]',
-	Fact: 'border-gray-300',
-};
+export const getDiagramIssueBorderColor = (type: IssueType, selected: boolean) =>
+	cn(
+		type === 'Decision' && (selected ? 'border-decision-selected' : 'border-decision-border'),
+		type === 'Uncertainty' &&
+			(selected ? 'border-uncertainty-selected' : 'border-uncertainty-border'),
+		type === 'Utility' && (selected ? 'border-utility-selected' : 'border-utility-border'),
+		type === 'Fact' && (selected ? 'border-fact-selected' : 'border-fact-border'),
+		type === 'Unassigned' &&
+			(selected ? 'border-unassigned-selected' : 'border-unassigned-border'),
+	);

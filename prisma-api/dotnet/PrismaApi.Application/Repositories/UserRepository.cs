@@ -35,9 +35,25 @@ public class UserRepository : BaseRepository<User, string>, IUserRepository
             }
 
             entity.Name = incomingEntity.Name;
+            entity.Quota = incomingEntity.Quota;
         }
 
         await DbContext.SaveChangesAsync(ct);
+    }
+
+    public async Task ResetQuotasAsync(CancellationToken ct = default)
+    {
+        var users = await DbContext.Users
+            .Where(user => user.Id != DomainConstants.DeletedUserId && user.Quota != DomainConstants.DefaultUserQuota)
+            .ToListAsync(ct);
+        if (users.Count == 0)
+            return;
+        foreach (var user in users)
+        {
+            user.Quota = DomainConstants.DefaultUserQuota;
+        }
+        await DbContext.SaveChangesAsync(ct);
+
     }
 
     protected override IQueryable<User> Query()
@@ -60,8 +76,8 @@ public class UserRepository : BaseRepository<User, string>, IUserRepository
         {
             return existingUser;
         }
-
         User user = dto.ToEntity();
+        user.Quota = DomainConstants.DefaultUserQuota;
         await DbContext.Users.AddAsync(user, ct);
         await DbContext.SaveChangesAsync(ct);
 

@@ -1,7 +1,7 @@
 import { Button, TextField } from '@equinor/eds-core-react/next';
 import { useIssueForm } from '../../../../hooks/useIssueForm';
 import { issueTypes } from '../../../../validators';
-import { IssueTypeIcon } from '../../../common/IssueTypeIcon';
+import { IssueTypeMark } from '../../../common/IssueTypeMark';
 import { SegmentedSelector } from '../../../common/SegmentedSelector';
 import { useController, useFormState, useWatch } from 'react-hook-form';
 
@@ -53,12 +53,13 @@ export const QuickCreateIssue = ({ onCreated }: { onCreated: (id: string) => voi
 					{...register('type')}
 					value={type}
 					compact
+					iconOnly
 					options={issueTypes.map(value => ({
 						value,
 						tooltip: `Type: ${value}`,
 						label: (
 							<>
-								<IssueTypeIcon type={value} />
+								<IssueTypeMark type={value} />
 								<span className='sr-only'>{value}</span>
 							</>
 						),

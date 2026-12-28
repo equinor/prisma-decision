@@ -74,11 +74,10 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 						{/* Keep the hover bridge behind the painted shape. */}
 						<ShapeNodeMenu issue={issue} />
 						<div
-							data-color-scheme='light'
 							className={cn(
-								'influence-shape-body relative flex max-w-60 items-center justify-center px-4 py-3 text-center text-base leading-5 font-bold text-(--eds-color-text-strong)',
+								'influence-shape-body relative flex max-w-60 items-center justify-center px-4 py-3 text-center text-base leading-5 font-bold text-(--eds-text-primary)',
 								type === 'decision'
-									? String.raw`before:absolute before:inset-0 before:rounded-sm before:border-2 before:border-[color:var(--eds-color-border-warning-medium,#e89959)] before:bg-[var(--eds-color-bg-warning-canvas,#fff1e2)] before:content-[""] group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:before:bg-[var(--eds-color-bg-warning-fill-muted-hover,#f6caaa)] group-data-[selected=true]/shape:before:bg-[var(--eds-color-bg-warning-fill-muted-active,#f0b689)]! in-[.react-flow\_\_node:focus-visible]:before:bg-[var(--eds-color-bg-warning-fill-muted-hover,#f6caaa)]`
+									? String.raw`before:border-decision-border before:bg-decision group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:before:bg-decision-highlight in-[.react-flow\_\_node:focus-visible]:before:bg-decision-highlight group-data-[selected=true]/shape:before:bg-decision-highlight group-data-[selected=true]/shape:before:border-decision-selected before:absolute before:inset-0 before:rounded-sm before:border-2`
 									: 'pointer-events-none',
 								type === 'uncertainty' && 'px-6 py-4',
 								type === 'utility' && 'px-10 py-6',
@@ -92,8 +91,8 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 									className={cn(
 										'pointer-events-none absolute inset-0 size-full',
 										type === 'uncertainty'
-											? String.raw`fill-[#eafbe8] group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-[#bbe0b8] group-data-[selected=true]/shape:fill-[#a2d49e]! in-[.react-flow\_\_node:focus-visible]:fill-[#bbe0b8]`
-											: String.raw`fill-[#e7f8ff] group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-[#b5daf5] group-data-[selected=true]/shape:fill-[#99cbf0]! in-[.react-flow\_\_node:focus-visible]:fill-[#b5daf5]`,
+											? String.raw`fill-uncertainty group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-uncertainty-highlight in-[.react-flow\_\_node:focus-visible]:fill-uncertainty-highlight group-data-[selected=true]/shape:fill-uncertainty-highlight`
+											: String.raw`fill-utility group-has-[.influence-shape-body:hover,.influence-shape-control:hover,.influence-shape-description:hover,:focus-visible,[aria-haspopup=menu][aria-expanded=true]]/shape:fill-utility-highlight in-[.react-flow\_\_node:focus-visible]:fill-utility-highlight group-data-[selected=true]/shape:fill-utility-highlight`,
 									)}
 								>
 									<defs>
@@ -109,8 +108,8 @@ export const ShapeNode = ({ id, data, selected, type }: NodeProps<ReactFlowInflu
 										className={cn(
 											'fill-none',
 											type === 'uncertainty'
-												? 'stroke-[#7cc278]'
-												: 'stroke-[#6fb6e9]',
+												? 'stroke-uncertainty-border group-data-[selected=true]/shape:stroke-uncertainty-selected'
+												: 'stroke-utility-border group-data-[selected=true]/shape:stroke-utility-selected',
 										)}
 									/>
 								</svg>

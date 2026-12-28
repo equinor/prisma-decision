@@ -1,11 +1,14 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+﻿using System.Collections.Concurrent;
+using Microsoft.Extensions.Caching.Memory;
 using PrismaApi.Domain.Dtos;
 
 namespace PrismaApi.Infrastructure.Caching;
 
 public static class MemoryCacheExtensions
 {
-    private static readonly HashSet<CacheItem> cachedKeys = new();
+    // .NET has no built-in concurrent HashSet, so the dictionary keys provide thread-safe set semantics.
+    // The byte value is unused and therefore always 0.
+    private static readonly ConcurrentDictionary<CacheItem, byte> cachedKeys = new();
     private static readonly SemaphoreSlim cacheLock = new(100, 100);
 
     private static readonly MemoryCacheEntryOptions CacheEntryOptions =
@@ -105,7 +108,7 @@ public static class MemoryCacheExtensions
                 _ = cache.Set(key.CacheKey, value, CacheEntryOptions);
             }
 
-            _ = cachedKeys.Add(key);
+            _ = cachedKeys.TryAdd(key, 0);
         }
         finally
         {
@@ -135,14 +138,14 @@ public static class MemoryCacheExtensions
 
     public static void InvalidateAllCachedQueries(this IMemoryCache cache)
     {
-        var keysToInvalidate = cachedKeys.ToList();
+        var keysToInvalidate = cachedKeys.Keys.ToList();
 
         InvalidateCacheKeys(cache, keysToInvalidate);
     }
 
     private static void InvalidateGloballyCachedQueries(this IMemoryCache cache)
     {
-        var keysToInvalidate = cachedKeys
+        var keysToInvalidate = cachedKeys.Keys
             .Where(key => key.IsGlobal)
             .ToList();
 
@@ -151,7 +154,7 @@ public static class MemoryCacheExtensions
 
     private static void InvalidateCachedQueriesByKey(this IMemoryCache cache, CacheItem cacheKey)
     {
-        var keysToInvalidate = cachedKeys
+        var keysToInvalidate = cachedKeys.Keys
             .Where(key => key.IsGlobal == false && key.CacheKey == cacheKey.CacheKey);
 
         InvalidateCacheKeys(cache, keysToInvalidate);
@@ -163,14 +166,14 @@ public static class MemoryCacheExtensions
         foreach (var key in keysToInvalidate)
         {
             cache.Remove(key.CacheKey);
-            _ = cachedKeys.Remove(key);
+            _ = cachedKeys.TryRemove(key, out _);
         }
     }
 
     public static double GetApproximateCacheSizeInMB(this IMemoryCache cache)
     {
         long totalBytes = 0;
-        foreach (var key in cachedKeys)
+        foreach (var key in cachedKeys.Keys)
         {
             var value = cache.GetCacheItem(key.CacheKey);
             if (value is not null)

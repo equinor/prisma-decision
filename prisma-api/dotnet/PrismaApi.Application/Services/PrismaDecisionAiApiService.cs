@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Identity.Abstractions;
+using NexusLabs.Needlr;
 using PrismaApi.Application.Interfaces.Services;
 using PrismaApi.Domain.Dtos;
 
 namespace PrismaApi.Application.Services;
 
+[DoNotAutoRegister]
 public sealed class PrismaDecisionAiApiService : IPrismaDecisionAiApiService
 {
     public const string ServiceName = "PrismaDecisionAiApi";
@@ -15,6 +17,23 @@ public sealed class PrismaDecisionAiApiService : IPrismaDecisionAiApiService
     {
         _downstreamApi = downstreamApi;
     }
+
+    public Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string relativePath, HttpContent? content, CancellationToken cancellationToken) =>
+        _downstreamApi.CallApiForAppAsync(
+            ServiceName,
+            options =>
+            {
+                // mTLS-bound tokens can use a separate client without redirect protection.
+                if (string.Equals(options.ProtocolScheme, "MTLS_POP", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        "The Prisma Decision AI proxy does not support mTLS-bound tokens because redirect protection cannot be guaranteed.");
+
+                options.HttpMethod = method.Method;
+                options.RelativePath = relativePath;
+            },
+            content,
+            cancellationToken);
 
     public async Task<GitHubIssueDuplicateCheckResultDto> CheckIssueDuplicatesAsync(
         GitHubIssueIncomingDto issue,

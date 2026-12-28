@@ -41,24 +41,19 @@ test('supports grey and blue tones independently of button behavior', () => {
 		</>,
 	);
 
-	for (const name of ['Default action', 'Grey action', 'Disabled action']) {
-		expect(screen.getByRole('button', { name })).toHaveAttribute(
-			'data-color-appearance',
-			'neutral',
-		);
+	for (const name of ['Default action', 'Grey action']) {
+		expect(screen.getByRole('button', { name })).toHaveAttribute('data-tone', 'neutral');
 	}
-	for (const name of ['Blue action', 'Blue toggle', 'Blue popover']) {
-		expect(screen.getByRole('button', { name })).toHaveAttribute(
-			'data-color-appearance',
-			'accent',
-		);
+	for (const name of ['Blue action', 'Blue toggle', 'Blue popover', 'Disabled action']) {
+		expect(screen.getByRole('button', { name })).toHaveAttribute('data-tone', 'accent');
 	}
+	expect(screen.getByRole('button', { name: 'Disabled action' })).toBeDisabled();
 	expect(screen.getByRole('radio', { name: 'Default tool' })).toHaveAttribute(
-		'data-color-appearance',
+		'data-tone',
 		'accent',
 	);
 	expect(screen.getByRole('radio', { name: 'Grey tool' })).toHaveAttribute(
-		'data-color-appearance',
+		'data-tone',
 		'neutral',
 	);
 });

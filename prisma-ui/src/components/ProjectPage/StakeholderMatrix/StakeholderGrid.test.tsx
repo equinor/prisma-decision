@@ -105,8 +105,8 @@ beforeEach(() => {
 	vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
 		this: HTMLElement,
 	) {
-		const slot = this.classList.contains('pointer-events-none') ? this : this.parentElement;
-		if (slot?.classList.contains('pointer-events-none')) {
+		const slot = this.closest<HTMLElement>('.pointer-events-none');
+		if (slot) {
 			const left = parseFloat(slot.style.left || '0');
 			const top = parseFloat(slot.style.top || '0');
 			const leftPosition = slot.style.left.endsWith('%') ? (left * 560) / 100 : left;

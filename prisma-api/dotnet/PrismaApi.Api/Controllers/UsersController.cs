@@ -15,17 +15,26 @@ namespace PrismaApi.Api.Controllers;
 public class UsersController : PrismaBaseEntityController
 {
     private readonly IUserService _userService;
+    private readonly IWebHostEnvironment _environment;
 
-    public UsersController(IUserService userService, AppDbContext dbContext)
+    public UsersController(IUserService userService, AppDbContext dbContext, IWebHostEnvironment environment)
         : base(dbContext)
     {
         _userService = userService;
+        _environment = environment;
     }
 
     [HttpGet("user/me")]
     public async Task<ActionResult<UserOutgoingDto>> GetMe(CancellationToken ct = default)
     {
-        return Ok(HttpContext.GetLoadedUser());
+        var user = HttpContext.GetLoadedUser();
+        return Ok(new UserOutgoingDto
+        {
+            Id = user.Id,
+            Name = user.Name,
+            ProjectRoles = user.ProjectRoles,
+            Quota = user.Quota
+        });
     }
 
     [HttpGet("users")]

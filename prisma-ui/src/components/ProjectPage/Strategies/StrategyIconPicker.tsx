@@ -1,4 +1,5 @@
-import { Button, Icon, Popover, Tooltip } from '@equinor/eds-core-react';
+import { Button, Icon, Popover } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { useRef, useState } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { Strategy } from '../../../validators';

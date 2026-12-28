@@ -631,7 +631,7 @@ describe('full issue forms', () => {
 		const user = userEvent.setup();
 		renderForm(<CreateIssueButton />);
 		await user.click(screen.getByRole('button', { name: 'Create Issue' }));
-		const types = within(screen.getByRole('radiogroup', { name: 'Issue type' }));
+		const types = within(screen.getByRole('radiogroup', { name: 'Issue Type' }));
 		expect(types.getAllByRole('radio').map(radio => radio.getAttribute('value'))).toEqual([
 			'Unassigned',
 			'Decision',
@@ -666,12 +666,19 @@ describe('full issue forms', () => {
 		await user.type(screen.getByRole('textbox', { name: /issue name/i }), 'Decision');
 		await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Choose a direction');
 		await user.click(screen.getByRole('radio', { name: 'Decision' }));
-		const decisionType = within(screen.getByRole('radiogroup', { name: 'Decision type' }));
+		const group = screen.getByRole('radiogroup', { name: 'Decision Type' });
+		const decisionType = within(group);
+		expect(group).toHaveAccessibleDescription(
+			'Already decided or taken as given. Not decided in this project.',
+		);
 		expect(decisionType.getByRole('radio', { name: 'Policy' })).toBeChecked();
 		await user.click(decisionType.getByRole('radio', { name: 'Policy' }));
 		await user.keyboard('{ArrowRight}');
 		expect(decisionType.getByRole('radio', { name: 'Focus' })).toBeChecked();
 		expect(decisionType.getByRole('radio', { name: 'Focus' })).toHaveFocus();
+		expect(group).toHaveAccessibleDescription(
+			'Decide now. These decisions are in focus for this project.',
+		);
 		await user.click(screen.getByRole('button', { name: 'Add Option' }));
 		await user.click(screen.getByRole('button', { name: 'Add Option' }));
 		await user.click(screen.getByRole('button', { name: 'Remove Option 2' }));

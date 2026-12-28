@@ -8,6 +8,7 @@ node = "24"
 python = "3.11"
 poetry = "latest"
 pre-commit = "latest"
+uv = "latest"
 
 [env]
 DOTNET_CLI_TELEMETRY_OPTOUT = "1"

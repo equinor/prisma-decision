@@ -1,5 +1,5 @@
-import { Dialog, DialogContent, Tooltip } from '@equinor/eds-core-react';
-import { Button, Icon } from '@equinor/eds-core-react/next';
+import { Dialog, DialogContent } from '@equinor/eds-core-react';
+import { Button, Icon, Tooltip } from '@equinor/eds-core-react/next';
 import { delete_to_trash } from '@equinor/eds-icons';
 import { useState } from 'react';
 import { useDeleteStakeholderMatrix } from '../../../hooks/api/useDeleteStakeholderMatrix';

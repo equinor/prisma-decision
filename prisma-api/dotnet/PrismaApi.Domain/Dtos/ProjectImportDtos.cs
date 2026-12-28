@@ -14,6 +14,8 @@ public class ProjectImportDto
 
     [JsonPropertyName("objectives")]
     public List<ObjectiveIncomingDto> Objectives { get; set; } = new();
+    [JsonPropertyName("objective_edges")]
+    public List<ObjectiveEdgeIncomingDto> ObjectiveEdges { get; set; } = new();
     [JsonPropertyName("strategies")]
     public List<StrategyIncomingDto> Strategies { get; set; } = new();
 

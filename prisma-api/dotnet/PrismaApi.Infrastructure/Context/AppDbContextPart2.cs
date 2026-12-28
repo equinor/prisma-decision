@@ -88,12 +88,14 @@ public partial class AppDbContext : DbContext
     private void InvalidateObjectivesCache()
     {
         HashSet<Guid> affectedProjectIds = [
-            ..GetChangedEntries<Objective>().Select(e => e.Entity.ProjectId)
+            ..GetChangedEntries<Objective>().Select(e => e.Entity.ProjectId),
+            ..GetChangedEntries<ObjectiveEdge>().Select(e => e.Entity.ProjectId)
         ];
 
         foreach (var projectId in affectedProjectIds)
         {
             _cache.InvalidateCacheEntry(new CacheItem { CacheKey = CacheKeys.GetObjectivesInProjectKey(projectId) });
+            _cache.InvalidateCacheEntry(new CacheItem { CacheKey = CacheKeys.GetObjectiveEdgesInProjectKey(projectId) });
         }
     }
 

@@ -7,9 +7,12 @@ using PrismaApi.Domain.Constants;
 using PrismaApi.Domain.Dtos;
 using PrismaApi.Infrastructure.Caching;
 using PrismaApi.Domain.Extensions;
+using NexusLabs.Needlr;
 
 namespace PrismaApi.Application.Services;
 
+// this service should not be automatically registered in the dependency injection container. Since it is intended for use with public Environment user context only, it should be manually registered where needed.
+[DoNotAutoRegister]
 public class PublicUserService : IUserProvider
 {
     private static readonly SemaphoreSlim UserCreationLock = new(1, 1);
@@ -31,7 +34,7 @@ public class PublicUserService : IUserProvider
             throw new InvalidOperationException("Username is required");
         }
 
-        
+
         var cacheKey = CacheKeys.GetUserKey(userName);
         if (_memoryCache.TryGetValue(cacheKey, out UserOutgoingDto? cachedUser) && cachedUser != null)
         {

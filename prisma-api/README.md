@@ -12,6 +12,25 @@ Two APIs working together:
 Both are deployed as components of the same Radix application and released together as
 `prisma-api`; see [Build and release](docs/build-and-release.md).
 
+## AI API proxy
+
+Authenticated Prisma users can forward GET and POST requests to the configured AI service at
+`/prisma-ai/{path}`. The proxy uses the Prisma API's application identity, not the user's token,
+and forwards the request body, content type, query string, response status and response body.
+Configure `PrismaDecisionAiApi:BaseUrl` and `PrismaDecisionAiApi:Scopes` (the AI application's
+`.default` scope), and grant the Prisma API's application identity access to the AI service.
+Equinor's hosted AI service is for internal use only. To use AI feature in Prisma outside Equinor,
+you need to provide and configure your own compatible AI service.
+The proxy returns 404 in Public and Research modes.
+The named AI HTTP client does not follow redirects. The proxy rejects mTLS-bound tokens because
+their separate HTTP client is not covered by this setting.
+Path segments may contain only ASCII letters, digits, `-`, `.` and `~`; empty intermediate
+segments and `.` or `..` segments are rejected. Encoded slashes (`%2F`) are accepted as path
+separators for clients such as Swagger.
+
+All AI paths, including internal operations, are accessible through this proxy to authorized Prisma
+users. Do not configure it against a service whose application permissions exceed that intended access.
+
 ## Related
 
 - [Prisma Decisions UI](../prisma-ui/) in this repository
@@ -77,6 +96,11 @@ docker-compose down -v
 
 - The `api` service runs as root in Docker Compose for local development to avoid SQLite write-permission issues on the named volume.
 - Normal `docker-compose down` keeps your SQLite data. Use `-v` only when you want to reset it.
+
+Internal Development, Test, and Production API instances reset user quotas to 1000 at midnight UTC
+on the first day of each month.
+The reset runs only while an instance is running: missed resets are not recovered, and multiple
+instances may repeat the reset. Public and Research instances do not run the reset service.
 
 ## Database Migrations
 

@@ -1,4 +1,5 @@
-import { Button, Chip, Icon, Tooltip } from '@equinor/eds-core-react';
+import { Button, Chip, Icon } from '@equinor/eds-core-react';
+import { Tooltip } from '@equinor/eds-core-react/next';
 import { star_filled, star_outlined } from '@equinor/eds-icons';
 import { Link } from 'react-router';
 import { useGetSignUser } from '../../hooks/api/useGetSignUser';
@@ -19,7 +20,7 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
                 hover:outline'
 			>
 				<div className='flex flex-col gap-2 overflow-hidden p-4'>
-					<div className='relative flex justify-between gap-2'>
+					<div className='relative grid grid-cols-1'>
 						<Tooltip title={`Click to navigate to project: ${project.name}`}>
 							<h2 className='truncate pr-8 text-lg font-semibold'>{project.name}</h2>
 						</Tooltip>
