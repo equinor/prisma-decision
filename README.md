@@ -34,6 +34,14 @@ Useful tasks:
 
 Run `mise tasks` to list all available tasks.
 
+To compare and build base-image candidates without changing a Dockerfile, run
+`bash .github/scripts/check-base-image-local.sh node` (also supports `python`,
+`dotnet-sdk`, and `dotnet-aspnet`). This requires Python 3.9+, Docker with Buildx,
+Trivy, and curl. The scanner ranks image digests by critical, high, medium, then
+low vulnerability counts and tries to build up to three improved candidates.
+Docker Hub candidates must be older than seven days; .NET candidates are not
+age-filtered because the registry does not provide tag update times.
+
 ## Documentation
 
 - [UI](prisma-ui/README.md)
