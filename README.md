@@ -34,6 +34,22 @@ Useful tasks:
 
 Run `mise tasks` to list all available tasks.
 
+To compare and build base-image candidates without changing a Dockerfile, run
+`bash .github/scripts/check-base-image-local.sh node` (also supports `python`,
+`dotnet-sdk`, and `dotnet-aspnet`). This requires Python 3.9+, Docker with Buildx,
+Trivy, and curl. The scanner ranks image digests by critical, high, medium, then
+low vulnerability counts and tries to build up to three improved candidates.
+Docker Hub candidates must be older than seven days; .NET candidates are not
+age-filtered because the registry does not provide tag update times. An update
+is proposed only when a candidate builds successfully.
+
+Automated base-image PRs require a GitHub App installed on this repository with
+**Contents: read and write** and **Pull requests: read and write** permissions.
+Set the repository Actions variable `APP_ID` to its App ID and the repository
+secret `APP_PRIVATE_KEY` to the base64-encoded contents of its unencrypted PEM
+private key. The workflow uses the App token to trigger the normal PR checks;
+it fails rather than falling back to `GITHUB_TOKEN` if the App is not configured.
+
 ## Documentation
 
 - [UI](prisma-ui/README.md)

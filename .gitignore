@@ -1,2 +1,3 @@
 # Playwright browser artifacts
 .playwright-mcp/
+.github/scripts/__pycache__/check-base-image.cpython-313.pyc
