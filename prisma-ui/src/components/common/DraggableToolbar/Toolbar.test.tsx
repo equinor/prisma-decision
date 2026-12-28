@@ -245,6 +245,8 @@ test('uses Ariakit navigation without changing the active tool', async () => {
 	);
 	await user.tab();
 	await waitFor(() => expect(screen.getByRole('radio', { name: 'Pan mode' })).toHaveFocus());
+	// Ariakit publishes its registered navigation items on the next animation frame.
+	await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 	for (const [key, name] of [
 		['ArrowRight', 'Selection mode'],
 		['ArrowRight', 'Rectangle mode'],
