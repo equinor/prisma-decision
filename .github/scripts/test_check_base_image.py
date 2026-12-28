@@ -1,8 +1,10 @@
+import base64
 import contextlib
 import importlib.util
 import io
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +15,69 @@ SPEC = importlib.util.spec_from_file_location("check_base_image", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 scanner_module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(scanner_module)
+
+
+class AppKeyTests(unittest.TestCase):
+    def test_decodes_and_masks_supported_pem_encodings(self):
+        pem = "-----BEGIN PRIVATE KEY-----\nZmFrZS1rZXk=\n-----END PRIVATE KEY-----"
+        variants = (pem, pem.replace("\n", "\r\n"), pem.replace("\n", "\\n"))
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "output"
+            for value in variants:
+                with self.subTest(value=value):
+                    output.unlink(missing_ok=True)
+                    encoded = base64.b64encode(value.encode("ascii")).decode("ascii")
+                    env = {
+                        "ENCODED_APP_PRIVATE_KEY": encoded,
+                        "GITHUB_OUTPUT": str(output),
+                        "PYTHONDONTWRITEBYTECODE": "1",
+                    }
+                    result = subprocess.run(
+                        [sys.executable, str(SCRIPT), "--decode-app-key"],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertEqual(
+                        "private-key=" + pem.replace("\n", "\\n") + "\n",
+                        output.read_text(encoding="utf-8"),
+                    )
+                    self.assertTrue(
+                        all(
+                            line.startswith("::add-mask::")
+                            for line in result.stdout.splitlines()
+                        )
+                    )
+                    self.assertIn("::add-mask::ZmFrZS1rZXk=", result.stdout)
+                    self.assertNotIn(pem, result.stdout)
+
+    def test_invalid_key_fails_without_writing_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "output"
+            for encoded in (
+                "",
+                "not-base64!",
+                base64.b64encode(b"not PEM").decode("ascii"),
+            ):
+                with self.subTest(encoded=encoded):
+                    env = {
+                        "ENCODED_APP_PRIVATE_KEY": encoded,
+                        "GITHUB_OUTPUT": str(output),
+                        "PYTHONDONTWRITEBYTECODE": "1",
+                    }
+                    result = subprocess.run(
+                        [sys.executable, str(SCRIPT), "--decode-app-key"],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertIn("APP_PRIVATE_KEY", result.stderr)
+                    self.assertEqual("", result.stdout)
+                    self.assertFalse(output.exists())
 
 
 class CandidateBuildTests(unittest.TestCase):

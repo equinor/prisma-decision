@@ -45,10 +45,10 @@ is proposed only when a candidate builds successfully.
 
 Automated base-image PRs require a GitHub App installed on this repository with
 **Contents: read and write** and **Pull requests: read and write** permissions.
-Set the repository Actions variable `BASE_IMAGE_APP_ID` to its App ID and the
-repository secret `BASE_IMAGE_APP_PRIVATE_KEY` to its private key. The workflow
-uses the App token to trigger the normal PR checks; it fails rather than falling
-back to `GITHUB_TOKEN` if the App is not configured.
+Set the repository Actions variable `APP_ID` to its App ID and the repository
+secret `APP_PRIVATE_KEY` to the base64-encoded contents of its unencrypted PEM
+private key. The workflow uses the App token to trigger the normal PR checks;
+it fails rather than falling back to `GITHUB_TOKEN` if the App is not configured.
 
 ## Documentation
 

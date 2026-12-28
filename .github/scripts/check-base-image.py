@@ -2,11 +2,14 @@
 
 The scanner reads its image, build context, and output paths from environment
 variables. It writes GitHub Actions outputs and a summary; the caller controls
-where a proposed Dockerfile is saved.
+where a proposed Dockerfile is saved. The --decode-app-key mode prepares the
+GitHub App key for the token action without running a scan.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import os
 import re
@@ -21,6 +24,35 @@ from typing import cast
 
 DIGEST_PATTERN = re.compile(r"sha256:[a-f0-9]{64}\Z")
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+
+
+def decode_app_key() -> None:
+    encoded = "".join(os.environ.get("ENCODED_APP_PRIVATE_KEY", "").split())
+    output_path = os.environ.get("GITHUB_OUTPUT")
+    if not output_path:
+        raise ValueError("GITHUB_OUTPUT is required")
+    try:
+        pem = base64.b64decode(encoded, validate=True).decode("ascii")
+    except (binascii.Error, UnicodeDecodeError) as error:
+        raise ValueError(
+            "APP_PRIVATE_KEY must contain a base64-encoded PEM key."
+        ) from error
+
+    pem = pem.replace("\r\n", "\n").replace("\\n", "\n").strip()
+    key_types = ("PRIVATE KEY", "RSA PRIVATE KEY")
+    if not any(
+        pem.startswith(f"-----BEGIN {kind}-----\n")
+        and pem.endswith(f"\n-----END {kind}-----")
+        for kind in key_types
+    ):
+        raise ValueError("APP_PRIVATE_KEY must contain an unencrypted PEM private key.")
+
+    key = pem.replace("\n", "\\n")
+    for value in (key, *pem.splitlines()[1:-1]):
+        masked = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::add-mask::{masked}", flush=True)
+    with Path(output_path).open("a", encoding="utf-8") as output:
+        output.write(f"private-key={key}\n")
 
 
 def run_command(*args: str) -> str:
@@ -503,10 +535,15 @@ class BaseImageScanner:
 
 
 def main() -> int:
+    decode_key = sys.argv[1:] == ["--decode-app-key"]
     try:
-        BaseImageScanner().run()
+        if decode_key:
+            decode_app_key()
+        else:
+            BaseImageScanner().run()
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        print(f"Base-image check failed: {error}", file=sys.stderr)
+        operation = "GitHub App key decoding" if decode_key else "Base-image check"
+        print(f"{operation} failed: {error}", file=sys.stderr)
         return 1
     return 0
 
