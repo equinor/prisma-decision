@@ -432,9 +432,7 @@ class BaseImageScanner:
         candidates: list[tuple[str, str, tuple[int, ...]]],
     ) -> None:
         details: list[str] = []
-        best_candidate = None
         candidate_file = self.temp / "Dockerfile.candidate"
-        best_file = self.temp / "Dockerfile.best"
         for name, digest, counts in candidates:
             if counts >= baseline_counts:
                 continue
@@ -442,9 +440,6 @@ class BaseImageScanner:
             candidate_file.write_text(
                 self.candidate_dockerfile(candidate), encoding="utf-8"
             )
-            if best_candidate is None:
-                best_candidate = candidate
-                shutil.copyfile(candidate_file, best_file)
             print(f"Building {candidate}", flush=True)
             command = [
                 "docker",
@@ -478,17 +473,14 @@ class BaseImageScanner:
                 f"Build failed with `{candidate}` (exit {result.returncode}); trying the next eligible candidate.\n"
             )
 
-        if best_candidate is not None:
-            shutil.copyfile(
-                best_file, os.environ.get("CANDIDATE_DOCKERFILE") or self.dockerfile
-            )
+        if details:
             self.write_output(
-                f"updated=true\ncandidate={best_candidate}\nbaseline={self.baseline}\nbuild_status=failed\n"
-                "build_message=All eligible builds failed. The proposed candidate is not build-verified.\n"
+                "updated=false\nbuild_status=failed\n"
+                "build_message=All eligible builds failed; no update will be proposed.\n"
                 f"build_details<<BUILD_DETAILS\n{chr(10).join(details)}\nBUILD_DETAILS\n"
             )
             self.write_summary(
-                f"All {len(details)} eligible candidate builds failed; proposing `{best_candidate}` for investigation.\n"
+                f"All {len(details)} eligible candidate builds failed; no update will be proposed.\n"
             )
         else:
             self.write_output("updated=false\n")

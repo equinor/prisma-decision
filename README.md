@@ -40,7 +40,8 @@ To compare and build base-image candidates without changing a Dockerfile, run
 Trivy, and curl. The scanner ranks image digests by critical, high, medium, then
 low vulnerability counts and tries to build up to three improved candidates.
 Docker Hub candidates must be older than seven days; .NET candidates are not
-age-filtered because the registry does not provide tag update times.
+age-filtered because the registry does not provide tag update times. An update
+is proposed only when a candidate builds successfully.
 
 ## Documentation
 

@@ -105,10 +105,9 @@ jobs:
         uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
         with:
           add-paths: ${{ matrix.context }}/Dockerfile
-          branch: security/base-image-${{ matrix.image }}${{ steps.candidates.outputs.build_status == 'failed' && '-build-failed' || '' }}
+          branch: security/base-image-${{ matrix.image }}
           commit-message: "chore(security): update ${{ matrix.image }} base image"
           title: "chore(security): update ${{ matrix.image }} base image"
-          draft: ${{ steps.candidates.outputs.build_status == 'failed' }}
           body: |
             `${{ steps.candidates.outputs.candidate }}`
               Updates the base image from `${{ steps.candidates.outputs.baseline }}`
@@ -128,7 +127,7 @@ jobs:
       - name: Report unsuccessful candidate builds
         if: steps.candidates.outputs.build_status == 'failed'
         run: |
-          echo "::error::All eligible candidate builds failed; a draft PR was proposed for investigation."
+          echo "::error::All eligible candidate builds failed; no update was proposed."
           exit 1
 
   update-base-pr:
