@@ -51,6 +51,24 @@ spec:
           identity:
             azure:
                 clientId: 519d9a9d-de73-4352-a9ea-f278317c8b75
+        - environment: design
+          replicas: 1
+          variables:
+            ASPNETCORE_ENVIRONMENT: 'Public'
+          secretRefs:
+            azureKeyVaults:
+                - name: kvprismadecisionpublicsw
+                  useAzureIdentity: true
+                  items:
+                      - name: prismadecisionapipublicsecret
+                        envVar: CLIENT_SECRET
+                      - name: applicationinsightapipublic
+                        envVar: APPLICATION_INSIGHTS_CONNECTIONSTRING
+                      - name: GitHubPrivateKeyBase64
+                        envVar: GITHUB_PRIVATE_KEY_BASE64
+          identity:
+            azure:
+                clientId: 519d9a9d-de73-4352-a9ea-f278317c8b75
     - name: fastapi
       src: ./prisma-api/solver
       ports:
