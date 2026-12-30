@@ -19,7 +19,7 @@ namespace PrismaApi.Api.Plugins
             var isPublicInstance = environmentName.Equals("Public", StringComparison.OrdinalIgnoreCase);
             var isResearchInstance = environmentName.Equals("Research", StringComparison.OrdinalIgnoreCase);
 
-            if (!isPublicInstance && !isResearchInstance)
+            if (!isResearchInstance)
             {
 
                 var privateKeyBase64 = Environment.GetEnvironmentVariable("GITHUB_PRIVATE_KEY_BASE64");
