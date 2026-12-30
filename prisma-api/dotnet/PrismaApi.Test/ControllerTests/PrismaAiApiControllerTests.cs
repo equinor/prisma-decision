@@ -14,6 +14,7 @@ using PrismaApi.Application.Interfaces.Services;
 using PrismaApi.Application.Services;
 using PrismaApi.Domain.Dtos;
 using PrismaApi.Test.Configuration;
+using PrismaApi.Test.Configuration.Schemas.IntegrationTest;
 using PrismaApi.Test.Fixture;
 
 namespace PrismaApi.Test.ControllerTests;
@@ -22,16 +23,18 @@ namespace PrismaApi.Test.ControllerTests;
 public class PrismaAiApiControllerTests(PrismaApiFixture fixture) : PrismaApiControllerTestBase(fixture)
 {
     [Theory]
-    [InlineData("GET", "chat/opening-question?type=quick-start", null, "chat/opening-question?type=quick-start")]
-    [InlineData("GET", "chat%2Fopening-question?type=quick-start", null, "chat/opening-question?type=quick-start")]
-    [InlineData("GET", "chat%2fopening-question", null, "chat/opening-question")]
-    [InlineData("POST", "chat/interview?lang=en", "{\"message\":\"hello\"}", "chat/interview?lang=en")]
+    [InlineData("Development", "GET", "chat/opening-question?type=quick-start", null, "chat/opening-question?type=quick-start")]
+    [InlineData("Development", "GET", "chat%2Fopening-question?type=quick-start", null, "chat/opening-question?type=quick-start")]
+    [InlineData("Development", "GET", "chat%2fopening-question", null, "chat/opening-question")]
+    [InlineData("Development", "POST", "chat/interview?lang=en", "{\"message\":\"hello\"}", "chat/interview?lang=en")]
+    [InlineData("Public", "GET", "chat/opening-question?type=quick-start", null, "chat/opening-question?type=quick-start")]
+    [InlineData("Public", "POST", "chat/interview?lang=en", "{\"message\":\"hello\"}", "chat/interview?lang=en")]
     public async Task Forward_PreservesRequestAndDownstreamResponse(
-        string method, string path, string? body, string expectedPath)
+        string environment, string method, string path, string? body, string expectedPath)
     {
         var proxy = new RecordingProxy();
         using var factory = Fixture.ApiFactory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
+            builder.UseEnvironment(environment).ConfigureTestServices(services =>
             {
                 services.RemoveAll<IPrismaDecisionAiApiService>();
                 services.AddSingleton<IPrismaDecisionAiApiService>(proxy);
@@ -51,6 +54,32 @@ public class PrismaAiApiControllerTests(PrismaApiFixture fixture) : PrismaApiCon
         Assert.Equal(expectedPath, proxy.Path);
         Assert.Equal(body, proxy.Body);
         if (body is not null) Assert.Equal("application/json; charset=utf-8", proxy.ContentType);
+    }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    public async Task Forward_ResearchEnvironment_ReturnsNotFoundWithoutCallingDownstream(string method)
+    {
+        var proxy = new RecordingProxy();
+        using var factory = Fixture.ApiFactory.WithWebHostBuilder(builder =>
+            builder.UseEnvironment("Research").ConfigureTestServices(services =>
+            {
+                services.AddAuthentication(IntegrationTestAuthDefaults.AuthenticationScheme);
+                services.RemoveAll<IUserProvider>();
+                services.AddScoped<IUserProvider, PublicUserService>();
+                services.RemoveAll<IPrismaDecisionAiApiService>();
+                services.AddSingleton<IPrismaDecisionAiApiService>(proxy);
+            }));
+        using var client = factory.CreateClient();
+        using var scope = Fixture.UserScope();
+        using var request = new HttpRequestMessage(new HttpMethod(method), "prisma-ai/chat/opening-question");
+        TestClientScope.AddHeaders(request);
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Null(proxy.Method);
     }
 
     [Fact]

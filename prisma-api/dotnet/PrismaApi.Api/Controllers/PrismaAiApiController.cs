@@ -12,7 +12,7 @@ public sealed class PrismaAiApiController(
     [AcceptVerbs("GET", "POST")]
     public async Task<IActionResult> Forward(string? path, CancellationToken cancellationToken)
     {
-        if (environment.IsEnvironment("Public") || environment.IsEnvironment("Research"))
+        if (environment.IsEnvironment("Research"))
         {
             return NotFound("The Prisma Decision AI API is unavailable in this environment.");
         }
